@@ -1,0 +1,19 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:13.12,0:00:17.30,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf111}OH {\kf104}MY {\kf189}GOODNESS! {\kf14}WHAT
+Dialogue: 0,0:00:17.30,0:00:42.76,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}IS {\kf2436}THIS? {\kf30}OH {\kf52}GOODNESS!
+Dialogue: 0,0:00:43.36,0:00:44.24,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}IT'S {\kf16}THAT {\kf54}TIME!

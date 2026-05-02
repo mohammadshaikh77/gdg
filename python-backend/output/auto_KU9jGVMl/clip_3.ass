@@ -1,0 +1,55 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:06.46,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf554}WHAT?! {\kf32}HE {\kf90}CAST! {\kf1}HE'S
+Dialogue: 0,0:00:06.46,0:00:07.34,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf46}KIDDING. {\kf14}WHAT {\kf12}IS {\kf16}HE
+Dialogue: 0,0:00:07.34,0:00:08.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}TALKING {\kf76}ABOUT? {\kf20}LISTEN, {\kf22}I
+Dialogue: 0,0:00:08.72,0:00:09.54,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}{\1c&H000000FF&}ALWAYS{\1c&HFFFFFF&} {\kf42}SAY! {\kf2}I {\kf20}DON'T
+Dialogue: 0,0:00:09.54,0:00:10.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}KNOW, {\kf14}AND {\kf2}I {\kf20}HAVE
+Dialogue: 0,0:00:10.16,0:00:10.86,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf38}BUSINESS, {\kf2}SO {\kf12}YOU {\kf18}ENJOY
+Dialogue: 0,0:00:10.86,0:00:11.38,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}THE {\kf6}REST {\kf8}OF {\kf14}YOUR
+Dialogue: 0,0:00:11.38,0:00:12.08,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}NIGHT. {\kf12}HAVE {\kf12}A {\kf14}GOOD
+Dialogue: 0,0:00:12.08,0:00:14.89,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf167}ONE. {\kf88}CARS! {\kf1}SO, {\kf26}WE
+Dialogue: 0,0:00:14.89,0:00:16.41,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}GOT {\kf100}GOOD? {\kf36}THAT {\kf16}WAS
+Dialogue: 0,0:00:16.41,0:00:16.83,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}GREAT. {\kf1}I {\kf14}LOVE {\kf18}THAT
+Dialogue: 0,0:00:16.83,0:00:17.09,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}WAS {\kf2}GREAT. {\kf10}I {\kf1}LOVE
+Dialogue: 0,0:00:17.09,0:00:17.14,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}THAT {\kf1}WAS {\kf1}GREAT. {\kf2}WHEN
+Dialogue: 0,0:00:17.11,0:00:17.85,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}ARE {\kf10}WE {\kf26}TAKING {\kf20}THAT?
+Dialogue: 0,0:00:18.15,0:00:19.39,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf62}NOPE. {\kf18}AGAIN, {\kf20}SHOT, {\kf24}DONE
+Dialogue: 0,0:00:19.39,0:00:20.33,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}AT {\kf24}ONE {\kf42}TEAM. {\kf4}YEAH,
+Dialogue: 0,0:00:20.57,0:00:21.29,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}WELL, {\kf14}I'LL {\kf18}START {\kf30}TAKING
+Dialogue: 0,0:00:21.29,0:00:23.94,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf211}THAT. {\kf2}YOU {\kf28}TOLD {\kf24}YOU,
+Dialogue: 0,0:00:24.12,0:00:27.30,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf38}RIGHT? {\kf242}WHAT? {\kf20}WHAT? {\kf18}DAMN!
+Dialogue: 0,0:00:27.44,0:00:28.30,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}I'M {\kf16}GETTING {\kf62}{\1c&H000000FF&}CRAZY.{\1c&HFFFFFF&} {\kf1}YOU
+Dialogue: 0,0:00:28.30,0:00:28.68,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}DON'T {\kf12}WANT {\kf4}TO {\kf16}COME
+Dialogue: 0,0:00:28.68,0:00:29.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf68}OVER, {\kf1}DON'T {\kf6}YOU? {\kf30}HEY,
+Dialogue: 0,0:00:30.02,0:00:31.20,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}HEY, {\kf74}I'M {\kf12}TRYING {\kf12}TO
+Dialogue: 0,0:00:31.20,0:00:32.00,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}GO {\kf18}{\1c&H000000FF&}CRAZY.{\1c&HFFFFFF&} {\kf50}NOW, {\kf6}BUT
+Dialogue: 0,0:00:32.00,0:00:32.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}WE {\kf24}HEAR {\kf32}TODAY, {\kf2}BUT
+Dialogue: 0,0:00:32.74,0:00:33.34,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}YOU {\kf16}GOT {\kf12}TO {\kf20}COME
+Dialogue: 0,0:00:33.34,0:00:33.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}OVER. {\kf1}YOU {\kf16}GOT {\kf6}TO
+Dialogue: 0,0:00:33.78,0:00:34.98,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf38}GO {\kf54}{\1c&H000000FF&}CRAZY.{\1c&HFFFFFF&} {\kf28}ALL {\kf1}RIGHT,
+Dialogue: 0,0:00:35.06,0:00:35.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}JUST {\kf22}A {\kf8}LITTLE {\kf18}BIT,
+Dialogue: 0,0:00:35.96,0:00:36.84,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf30}BRO. {\kf8}LIKE, {\kf20}JUST {\kf30}HIT
+Dialogue: 0,0:00:36.84,0:00:37.76,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}THAT {\kf12}FOOT {\kf30}LIKE {\kf24}A
+Dialogue: 0,0:00:37.76,0:00:38.48,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}LITTLE {\kf42}BIT. {\kf14}YOU {\kf12}KNOW
+Dialogue: 0,0:00:38.48,0:00:39.18,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}WHAT {\kf2}I {\kf40}MEAN? {\kf14}NO,
+Dialogue: 0,0:00:39.32,0:00:40.02,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}IT'S {\kf4}ALL {\kf26}I'M {\kf20}SAYING.
+Dialogue: 0,0:00:40.36,0:00:41.18,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}ALL {\kf14}RIGHT, {\kf50}ALL {\kf1}RIGHT,
+Dialogue: 0,0:00:41.18,0:00:41.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}ALL {\kf1}RIGHT. {\kf16}THAT'S {\kf14}COOL,
+Dialogue: 0,0:00:41.88,0:00:42.56,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}OKAY. {\kf26}OKAY, {\kf8}WHAT {\kf22}ELSE?
+Dialogue: 0,0:00:43.18,0:00:43.62,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}HOLD {\kf4}ON. {\kf8}HOLD {\kf20}ON.
+Dialogue: 0,0:00:43.92,0:00:44.36,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}I'LL {\kf1}TELL {\kf20}YOU.

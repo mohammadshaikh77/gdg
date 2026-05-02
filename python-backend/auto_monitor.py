@@ -89,7 +89,7 @@ def get_channel_latest(channel_input: str, max_videos: int = 5) -> list[dict]:
                 dur = e.get("duration") or 0
                 if dur < 60:      # skip existing Shorts / very short clips
                     continue
-                if dur > 7200:    # skip videos >2h (too heavy)
+                if dur > 900:     # skip videos >15 min (too slow for Whisper without GPU)
                     continue
                 videos.append({
                     "id":      e["id"],
@@ -136,16 +136,40 @@ def _download_video(video_url: str, dest_dir: Path) -> Optional[Path]:
 
 def _clip_video(source_path: Path, job_dir: Path, video_title: str, jobs_dict: dict, job_id: str) -> list[Path]:
     """Run the existing ClipForge processor on source_path. Returns list of Short mp4 paths."""
+    import threading
     from processor import process_video
-    process_video(job_id, "file", str(source_path), jobs_dict)
-    # Collect output clips
+
+    exc_holder: list = []
+
+    def _run():
+        try:
+            process_video(job_id, "file", str(source_path), jobs_dict)
+        except Exception as e:
+            exc_holder.append(e)
+
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+    t.join(timeout=600)  # 10-minute hard timeout
+
+    if t.is_alive():
+        _log("Clipping timed out after 10 minutes — skipping.")
+        return []
+    if exc_holder:
+        _log(f"Clipping error: {exc_holder[0]}")
+        return []
+
+    # Collect output clips — processor writes to its own WORK_DIR, not /tmp/clipforge
+    from processor import WORK_DIR as PROC_WORK_DIR
     clips = []
     job = jobs_dict.get(job_id, {})
+    _log(f"Clip job status: {job.get('status')} | clips in dict: {len(job.get('clips', []))}")
     for clip in job.get("clips", []):
         fname = clip.get("filename", "")
-        p = Path("/tmp/clipforge") / job_id / fname
+        p = PROC_WORK_DIR / job_id / fname
         if p.exists() and p.stat().st_size > 100_000:
             clips.append(p)
+        else:
+            _log(f"Clip file missing or too small: {p}")
     return clips
 
 
@@ -206,30 +230,36 @@ def run_automation(test_mode: bool = False) -> dict:
             ch_url    = v["channel_url"]
             job_id    = f"auto_{vid_id[:8]}"
 
-            _log(f"Processing: {vid_title[:60]}")
-            insert_video(vid_id, vid_url, ch_url, channel, vid_title)
+            try:
+                _log(f"Processing: {vid_title[:60]}")
+                insert_video(vid_id, vid_url, ch_url, channel, vid_title)
 
-            # 1 — Download
-            job_dir = WORK_DIR / job_id
-            job_dir.mkdir(parents=True, exist_ok=True)
-            _log(f"Downloading: {vid_url}")
-            src = _download_video(vid_url, job_dir)
-            if not src:
-                mark_failed(vid_id, "Download failed")
-                stats["uploads_fail"] += 1
-                continue
+                # 1 — Download
+                job_dir = WORK_DIR / job_id
+                job_dir.mkdir(parents=True, exist_ok=True)
+                _log(f"Downloading: {vid_url}")
+                src = _download_video(vid_url, job_dir)
+                if not src:
+                    mark_failed(vid_id, "Download failed")
+                    stats["uploads_fail"] += 1
+                    continue
 
-            # 2 — Clip to Shorts
-            _log(f"Clipping: {vid_title[:40]}")
-            jobs_dict[job_id] = {
-                "id": job_id, "status": "pending", "progress": 0,
-                "message": "Starting…", "clips": [], "error": None,
-            }
-            short_paths = _clip_video(src, job_dir, vid_title, jobs_dict, job_id)
-            if not short_paths:
-                mark_failed(vid_id, "Clipping produced no output")
+                # 2 — Clip to Shorts
+                _log(f"Clipping: {vid_title[:40]}")
+                jobs_dict[job_id] = {
+                    "id": job_id, "status": "pending", "progress": 0,
+                    "message": "Starting…", "clips": [], "error": None,
+                }
+                short_paths = _clip_video(src, job_dir, vid_title, jobs_dict, job_id)
+                if not short_paths:
+                    mark_failed(vid_id, "Clipping produced no output")
+                    stats["uploads_fail"] += 1
+                    _log("Clipping failed — no shorts produced.")
+                    continue
+            except Exception as ex:
+                _log(f"Unexpected error processing {vid_title[:40]}: {ex}")
+                mark_failed(vid_id, str(ex)[:200])
                 stats["uploads_fail"] += 1
-                _log("Clipping failed — no shorts produced.")
                 continue
 
             stats["clips_made"] += len(short_paths)

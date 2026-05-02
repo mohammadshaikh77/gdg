@@ -1,0 +1,57 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:06.79,0:00:07.63,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf50}HEY, {\kf16}WHAT'S {\kf18}UP, {\kf1}DUDE?
+Dialogue: 0,0:00:07.67,0:00:08.51,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}HOW {\kf14}ARE {\kf26}YOU? {\kf20}I'M
+Dialogue: 0,0:00:08.51,0:00:10.27,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf88}GOOD. {\kf16}I'M {\kf72}GOOD, {\kf1}THOUGH.
+Dialogue: 0,0:00:10.27,0:00:12.19,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}GOOD, {\kf150}AWESOME. {\kf16}NO, {\kf12}WE
+Dialogue: 0,0:00:12.19,0:00:12.59,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}CAN {\kf16}REACH {\kf8}ON {\kf12}THAT
+Dialogue: 0,0:00:12.59,0:00:14.07,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf54}MENU, {\kf18}RIGHT? {\kf64}OKAY. {\kf12}YOU'RE
+Dialogue: 0,0:00:14.07,0:00:14.31,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}GOING {\kf2}TO {\kf6}BE {\kf8}RIGHT
+Dialogue: 0,0:00:14.31,0:00:15.21,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}IN {\kf12}THE {\kf36}VISION? {\kf32}YEAH,
+Dialogue: 0,0:00:15.23,0:00:15.99,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf46}MAN. {\kf10}I {\kf12}DON'T {\kf8}KNOW
+Dialogue: 0,0:00:15.99,0:00:16.59,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}WHAT {\kf20}EXACTLY {\kf24}HE'S {\kf4}GOING
+Dialogue: 0,0:00:16.59,0:00:17.47,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}TO {\kf48}BE, {\kf12}BUT... {\kf20}THAT'S
+Dialogue: 0,0:00:17.47,0:00:18.35,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf36}TRUE, {\kf6}THAT'S {\kf32}TRUE. {\kf14}I
+Dialogue: 0,0:00:18.35,0:00:18.95,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}KNOW {\kf14}IN {\kf12}THE {\kf30}PAST,
+Dialogue: 0,0:00:19.13,0:00:19.47,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}THEY {\kf8}HAVE {\kf18}SOME {\kf8}OF
+Dialogue: 0,0:00:19.47,0:00:20.91,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}THE {\kf24}VISION {\kf100}MEMBERS. {\kf16}WE'VE
+Dialogue: 0,0:00:20.91,0:00:21.61,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}GOT {\kf10}A {\kf16}BAD {\kf36}EXPERIENCE
+Dialogue: 0,0:00:21.61,0:00:22.79,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf44}WITH {\kf1}YOU {\kf74}GUYS. {\kf1}YOU
+Dialogue: 0,0:00:22.79,0:00:23.69,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}KNOW, {\kf10}FOR {\kf12}OUR {\kf34}BREAKERS,
+Dialogue: 0,0:00:23.85,0:00:24.67,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}SPIRIT, {\kf1}YOU {\kf36}KNOW? {\kf14}HEY,
+Dialogue: 0,0:00:24.75,0:00:25.43,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}MAN. {\kf20}THAT'S {\kf14}THE {\kf10}STUFF
+Dialogue: 0,0:00:25.43,0:00:26.53,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}THAT {\kf4}YOU {\kf62}NEED. {\kf22}NICE
+Dialogue: 0,0:00:26.53,0:00:26.91,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}TO {\kf4}MEET {\kf18}YOU, {\kf1}BRO.
+Dialogue: 0,0:00:26.93,0:00:27.51,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}NICE {\kf14}TO {\kf1}MEET {\kf22}YOU,
+Dialogue: 0,0:00:27.65,0:00:28.57,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}BRO. {\kf32}HOW {\kf8}YOU {\kf20}DOING,
+Dialogue: 0,0:00:28.67,0:00:29.61,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}MAN? {\kf1}YOU {\kf42}DOING, {\kf46}DUDE?
+Dialogue: 0,0:00:29.69,0:00:30.81,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}YOU {\kf52}DOING? {\kf26}YEAH, {\kf24}I'M
+Dialogue: 0,0:00:30.81,0:00:31.75,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf56}DOING, {\kf4}MAN. {\kf16}YOU {\kf18}WENT
+Dialogue: 0,0:00:31.75,0:00:32.35,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}TO {\kf12}MY {\kf20}NECK {\kf10}OF
+Dialogue: 0,0:00:32.35,0:00:32.91,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}THE {\kf14}WOODS {\kf20}THE {\kf8}OTHER
+Dialogue: 0,0:00:32.91,0:00:33.93,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}DAY. {\kf58}AFRICA. {\kf8}OH {\kf8}YEAH,
+Dialogue: 0,0:00:34.05,0:00:34.55,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}WHAT {\kf16}PART? {\kf14}WHAT {\kf12}PART
+Dialogue: 0,0:00:34.55,0:00:35.59,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}ARE {\kf1}YOU {\kf76}FROM? {\kf16}MY
+Dialogue: 0,0:00:35.59,0:00:37.71,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf50}DEAR, {\kf4}YEAH. {\kf20}MY {\kf138}STRENGTH
+Dialogue: 0,0:00:37.71,0:00:38.57,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}IS {\kf18}TOO {\kf42}MUCH, {\kf2}GUYS.
+Dialogue: 0,0:00:39.03,0:00:39.47,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}MY {\kf1}STRENGTH {\kf20}IS {\kf20}TOO
+Dialogue: 0,0:00:39.47,0:00:40.71,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf38}MUCH, {\kf30}GUYS. {\kf34}MY {\kf22}STRENGTH
+Dialogue: 0,0:00:40.71,0:00:41.39,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}IS {\kf1}TOO {\kf30}MUCH. {\kf30}MY
+Dialogue: 0,0:00:41.39,0:00:42.67,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf54}STRENGTH {\kf24}IS {\kf8}MY {\kf42}POWER.
+Dialogue: 0,0:00:42.79,0:00:43.95,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}IT'S {\kf32}GOOD, {\kf54}BROTHER. {\kf8}I
+Dialogue: 0,0:00:43.95,0:00:45.29,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}DON'T {\kf72}KNOW. {\kf2}I {\kf44}DON'T
+Dialogue: 0,0:00:45.29,0:00:45.34,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}KNOW.
