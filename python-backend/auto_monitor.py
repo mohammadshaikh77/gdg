@@ -50,12 +50,27 @@ def _ydl_opts_flat() -> dict:
     return base
 
 
-def get_channel_latest(channel_input: str, max_videos: int = 5) -> list[dict]:
-    """Return up to max_videos recent video entries from a channel URL or handle."""
+def _clean_channel_url(channel_input: str) -> str:
+    """Normalize any channel URL or handle to https://www.youtube.com/@handle/videos"""
+    import urllib.parse
     url = channel_input.strip()
     if not url.startswith("http"):
-        # treat as @handle or channel name
-        url = f"https://www.youtube.com/@{url.lstrip('@')}/videos"
+        # bare handle like @ishowspeed or ishowspeed
+        handle = url.lstrip("@")
+        return f"https://www.youtube.com/@{handle}/videos"
+    # Strip query params (e.g. ?si=...) and fragment
+    parsed = urllib.parse.urlparse(url)
+    path = parsed.path.rstrip("/")
+    # Ensure it ends with /videos
+    if not path.endswith("/videos"):
+        path = path + "/videos"
+    return urllib.parse.urlunparse(("https", "www.youtube.com", path, "", "", ""))
+
+
+def get_channel_latest(channel_input: str, max_videos: int = 5) -> list[dict]:
+    """Return up to max_videos recent video entries from a channel URL or handle."""
+    url = _clean_channel_url(channel_input)
+    _log(f"Fetching videos from: {url}")
 
     opts = _ydl_opts_flat()
     opts["playlistend"] = max_videos
