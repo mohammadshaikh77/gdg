@@ -25,14 +25,6 @@ type Clip = {
 
 const STEP_ORDER = ["downloading", "transcribing", "detecting", "clipping", "done"];
 
-function escHtml(str: string) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 export default function App() {
   const [tab, setTab] = useState<"url" | "file">("url");
   const [youtubeUrl, setYoutubeUrl] = useState("");
@@ -41,13 +33,24 @@ export default function App() {
   const [job, setJob] = useState<JobStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasCookies, setHasCookies] = useState(false);
+  const [showCookiePanel, setShowCookiePanel] = useState(false);
+  const [cookieMsg, setCookieMsg] = useState<string | null>(null);
+  const [cookieUploading, setCookieUploading] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
-    };
+    checkCookies();
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
   }, []);
+
+  const checkCookies = async () => {
+    try {
+      const res = await fetch(`${API}/api/cookies-status`);
+      const d = await res.json();
+      setHasCookies(d.has_cookies);
+    } catch { /* ignore */ }
+  };
 
   const startPolling = (id: string) => {
     if (pollRef.current) clearInterval(pollRef.current);
@@ -59,44 +62,34 @@ export default function App() {
         if (data.status === "done" || data.status === "error") {
           clearInterval(pollRef.current!);
           setLoading(false);
-          if (data.status === "error") setError(data.error || "Unknown error.");
+          if (data.status === "error") {
+            const msg = data.error || "Unknown error.";
+            setError(msg.includes("Sign in") || msg.includes("bot")
+              ? "YouTube blocked this download — upload your YouTube cookies to fix it (see the lock icon above)."
+              : msg);
+          }
         }
-      } catch {
-        // ignore transient errors
-      }
+      } catch { /* ignore */ }
     }, 1500);
   };
 
   const handleSubmit = async () => {
     setError(null);
-    if (tab === "url" && !youtubeUrl.trim()) {
-      setError("Please enter a YouTube URL.");
-      return;
-    }
-    if (tab === "file" && !file) {
-      setError("Please select a video file.");
-      return;
-    }
+    if (tab === "url" && !youtubeUrl.trim()) { setError("Please enter a YouTube URL."); return; }
+    if (tab === "file" && !file) { setError("Please select a video file."); return; }
 
     setLoading(true);
     setJob(null);
     setJobId(null);
 
     const formData = new FormData();
-    if (tab === "url") {
-      formData.append("youtube_url", youtubeUrl.trim());
-    } else if (file) {
-      formData.append("file", file);
-    }
+    if (tab === "url") formData.append("youtube_url", youtubeUrl.trim());
+    else if (file) formData.append("file", file);
 
     try {
       const res = await fetch(`${API}/api/process`, { method: "POST", body: formData });
       const data = await res.json();
-      if (data.error) {
-        setError(data.error);
-        setLoading(false);
-        return;
-      }
+      if (data.error) { setError(data.error); setLoading(false); return; }
       setJobId(data.job_id);
       setJob({ id: data.job_id, status: "pending", progress: 0, message: "Starting...", clips: [], error: null });
       startPolling(data.job_id);
@@ -106,14 +99,39 @@ export default function App() {
     }
   };
 
+  const handleCookieUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setCookieUploading(true);
+    setCookieMsg(null);
+    const fd = new FormData();
+    fd.append("file", f);
+    try {
+      const res = await fetch(`${API}/api/upload-cookies`, { method: "POST", body: fd });
+      const d = await res.json();
+      if (d.ok) {
+        setCookieMsg("✓ Cookies saved! YouTube downloads are now unlocked.");
+        setHasCookies(true);
+      } else {
+        setCookieMsg("✗ " + (d.error || "Upload failed."));
+      }
+    } catch {
+      setCookieMsg("✗ Failed to upload — server error.");
+    }
+    setCookieUploading(false);
+    e.target.value = "";
+  };
+
+  const handleDeleteCookies = async () => {
+    await fetch(`${API}/api/upload-cookies`, { method: "DELETE" });
+    setHasCookies(false);
+    setCookieMsg("Cookies removed.");
+  };
+
   const reset = () => {
     if (pollRef.current) clearInterval(pollRef.current);
-    setJobId(null);
-    setJob(null);
-    setError(null);
-    setLoading(false);
-    setYoutubeUrl("");
-    setFile(null);
+    setJobId(null); setJob(null); setError(null); setLoading(false);
+    setYoutubeUrl(""); setFile(null);
   };
 
   const isProcessing = loading && job && job.status !== "done" && job.status !== "error";
@@ -134,8 +152,63 @@ export default function App() {
               Clip<span style={{ background: "linear-gradient(135deg, #a855f7, #ec4899, #f97316)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Forge</span>
             </span>
           </div>
-          <span style={{ fontSize: 12, color: "#6b7280", background: "rgba(255,255,255,0.05)", padding: "4px 12px", borderRadius: 999 }}>AI-Powered Shorts Generator</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {/* Cookie status button */}
+            <button
+              onClick={() => { setShowCookiePanel(p => !p); setCookieMsg(null); }}
+              title={hasCookies ? "YouTube cookies active" : "YouTube cookies needed for some videos"}
+              style={{
+                display: "flex", alignItems: "center", gap: 6,
+                padding: "6px 12px", borderRadius: 999, border: "none", cursor: "pointer",
+                background: hasCookies ? "rgba(34,197,94,0.15)" : "rgba(251,191,36,0.12)",
+                color: hasCookies ? "#4ade80" : "#fbbf24", fontSize: 12, fontWeight: 600,
+              }}
+            >
+              {hasCookies ? "🔓" : "🔒"} {hasCookies ? "Cookies Active" : "Add Cookies"}
+            </button>
+            <span style={{ fontSize: 12, color: "#6b7280", background: "rgba(255,255,255,0.05)", padding: "4px 12px", borderRadius: 999 }}>AI Shorts Generator</span>
+          </div>
         </div>
+
+        {/* Cookie panel */}
+        {showCookiePanel && (
+          <div style={{ maxWidth: 900, margin: "12px auto 0", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: "20px 24px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
+              <div>
+                <p style={{ fontWeight: 700, fontSize: 14, color: "#e5e7eb", marginBottom: 4 }}>YouTube Cookies Setup</p>
+                <p style={{ fontSize: 12, color: "#9ca3af", maxWidth: 520, lineHeight: 1.6 }}>
+                  YouTube blocks downloads from server IPs. Fix it in 30 seconds by exporting your cookies:
+                </p>
+              </div>
+              {hasCookies && (
+                <button onClick={handleDeleteCookies} style={{ fontSize: 11, color: "#f87171", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>
+                  Remove cookies
+                </button>
+              )}
+            </div>
+
+            <ol style={{ fontSize: 12, color: "#d1d5db", lineHeight: 2, marginBottom: 16, paddingLeft: 18 }}>
+              <li>Install <strong style={{ color: "#a855f7" }}>Get cookies.txt LOCALLY</strong> in Chrome/Firefox (free extension)</li>
+              <li>Open <strong style={{ color: "#a855f7" }}>youtube.com</strong> and make sure you're signed in</li>
+              <li>Click the extension icon → <em>Export cookies for this tab</em> → save as <code style={{ background: "rgba(255,255,255,0.07)", padding: "1px 5px", borderRadius: 4 }}>cookies.txt</code></li>
+              <li>Upload that file below</li>
+            </ol>
+
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <label style={{
+                padding: "9px 18px", borderRadius: 10, cursor: cookieUploading ? "not-allowed" : "pointer",
+                background: "linear-gradient(135deg, #a855f7, #ec4899)", color: "#fff",
+                fontWeight: 600, fontSize: 13, opacity: cookieUploading ? 0.5 : 1,
+              }}>
+                {cookieUploading ? "Uploading..." : hasCookies ? "Replace cookies.txt" : "Upload cookies.txt"}
+                <input type="file" accept=".txt,text/plain" onChange={handleCookieUpload} disabled={cookieUploading} style={{ display: "none" }} />
+              </label>
+              {cookieMsg && (
+                <span style={{ fontSize: 12, color: cookieMsg.startsWith("✓") ? "#4ade80" : "#f87171" }}>{cookieMsg}</span>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       <main style={{ maxWidth: 900, margin: "0 auto", padding: "3rem 1.5rem" }}>
@@ -148,27 +221,22 @@ export default function App() {
             </span>
           </h1>
           <p style={{ color: "#9ca3af", fontSize: 18, maxWidth: 500, margin: "0 auto" }}>
-            AI detects the best moments, cuts clips, converts to portrait format, and adds captions — automatically.
+            AI detects the best moments, cuts clips, converts to portrait format, and adds karaoke captions — automatically.
           </p>
         </div>
 
         {/* Input Card */}
         {!isDone && (
           <div style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 20, padding: 32, marginBottom: 32, boxShadow: "0 0 30px rgba(168,85,247,0.15)" }}>
-            {/* Tabs */}
             <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
               {(["url", "file"] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  style={{
-                    flex: 1, padding: "10px 16px", borderRadius: 10,
-                    border: `1px solid ${tab === t ? "#a855f7" : "transparent"}`,
-                    background: tab === t ? "rgba(168,85,247,0.2)" : "transparent",
-                    color: tab === t ? "#d8b4fe" : "#6b7280",
-                    fontWeight: 600, fontSize: 14, cursor: "pointer", transition: "all 0.2s"
-                  }}
-                >
+                <button key={t} onClick={() => setTab(t)} style={{
+                  flex: 1, padding: "10px 16px", borderRadius: 10,
+                  border: `1px solid ${tab === t ? "#a855f7" : "transparent"}`,
+                  background: tab === t ? "rgba(168,85,247,0.2)" : "transparent",
+                  color: tab === t ? "#d8b4fe" : "#6b7280",
+                  fontWeight: 600, fontSize: 14, cursor: "pointer", transition: "all 0.2s"
+                }}>
                   {t === "url" ? "YouTube URL" : "Upload Video"}
                 </button>
               ))}
@@ -178,28 +246,31 @@ export default function App() {
               <div>
                 <label style={{ display: "block", fontSize: 13, color: "#9ca3af", marginBottom: 8 }}>Paste a YouTube URL</label>
                 <input
-                  type="url"
-                  value={youtubeUrl}
-                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  type="url" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=..."
                   disabled={isProcessing}
                   style={{
                     width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)",
                     borderRadius: 12, padding: "14px 16px", color: "#fff", fontSize: 14,
-                    outline: "none", boxSizing: "border-box",
-                    opacity: isProcessing ? 0.5 : 1
+                    outline: "none", boxSizing: "border-box", opacity: isProcessing ? 0.5 : 1
                   }}
                 />
+                {tab === "url" && !hasCookies && (
+                  <p style={{ fontSize: 11, color: "#6b7280", marginTop: 6 }}>
+                    Some videos may require cookies.{" "}
+                    <button onClick={() => setShowCookiePanel(true)} style={{ color: "#a855f7", background: "none", border: "none", cursor: "pointer", fontSize: 11, textDecoration: "underline", padding: 0 }}>
+                      Set up cookies
+                    </button>{" "}
+                    if download fails.
+                  </p>
+                )}
               </div>
             )}
 
             {tab === "file" && (
               <div>
                 <label style={{ display: "block", fontSize: 13, color: "#9ca3af", marginBottom: 8 }}>Upload an MP4 file</label>
-                <input
-                  type="file"
-                  accept="video/mp4,video/*"
-                  disabled={isProcessing}
+                <input type="file" accept="video/mp4,video/*" disabled={isProcessing}
                   onChange={(e) => setFile(e.target.files?.[0] || null)}
                   style={{ width: "100%", color: "#d1d5db", fontSize: 14, opacity: isProcessing ? 0.5 : 1 }}
                 />
@@ -207,17 +278,12 @@ export default function App() {
               </div>
             )}
 
-            <button
-              onClick={handleSubmit}
-              disabled={isProcessing || loading}
-              style={{
-                width: "100%", marginTop: 20, padding: "16px", borderRadius: 14,
-                background: isProcessing ? "rgba(168,85,247,0.4)" : "linear-gradient(135deg, #a855f7, #ec4899)",
-                color: "#fff", fontWeight: 700, fontSize: 16, border: "none",
-                cursor: isProcessing ? "not-allowed" : "pointer",
-                transition: "all 0.2s", letterSpacing: "0.02em"
-              }}
-            >
+            <button onClick={handleSubmit} disabled={isProcessing || loading} style={{
+              width: "100%", marginTop: 20, padding: "16px", borderRadius: 14,
+              background: isProcessing ? "rgba(168,85,247,0.4)" : "linear-gradient(135deg, #a855f7, #ec4899)",
+              color: "#fff", fontWeight: 700, fontSize: 16, border: "none",
+              cursor: isProcessing ? "not-allowed" : "pointer", transition: "all 0.2s", letterSpacing: "0.02em"
+            }}>
               {isProcessing ? "Processing..." : "Generate Viral Shorts"}
             </button>
 
@@ -237,7 +303,14 @@ export default function App() {
               <div>
                 <p style={{ fontWeight: 600, color: "#fca5a5", marginBottom: 4 }}>Processing Failed</p>
                 <p style={{ fontSize: 14, color: "#f87171" }}>{error}</p>
-                <button onClick={reset} style={{ marginTop: 10, fontSize: 13, color: "#a855f7", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Try Again</button>
+                <div style={{ display: "flex", gap: 12, marginTop: 10 }}>
+                  <button onClick={reset} style={{ fontSize: 13, color: "#a855f7", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Try Again</button>
+                  {(error.includes("cookies") || error.includes("blocked")) && (
+                    <button onClick={() => { setShowCookiePanel(true); window.scrollTo(0,0); }} style={{ fontSize: 13, color: "#fbbf24", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>
+                      Set up YouTube Cookies
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -254,18 +327,16 @@ export default function App() {
               </div>
             </div>
 
-            {/* Progress bar */}
             <div style={{ background: "rgba(255,255,255,0.1)", borderRadius: 999, height: 6, marginBottom: 24, overflow: "hidden" }}>
               <div style={{ height: "100%", borderRadius: 999, background: "linear-gradient(90deg, #a855f7, #ec4899)", width: `${job.progress}%`, transition: "width 0.5s ease" }}></div>
             </div>
 
-            {/* Steps */}
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {[
                 { key: "downloading", label: "Download / Load Video", num: 1 },
                 { key: "transcribing", label: "Transcribe with Whisper AI", num: 2 },
                 { key: "detecting", label: "Detect Viral Moments", num: 3 },
-                { key: "clipping", label: "Cut, Reframe & Add Captions", num: 4 },
+                { key: "clipping", label: "Cut, Reframe & Add Karaoke Captions", num: 4 },
               ].map(({ key, label, num }) => {
                 const currentIdx = STEP_ORDER.indexOf(job.status);
                 const stepIdx = STEP_ORDER.indexOf(key);
@@ -281,7 +352,6 @@ export default function App() {
                 );
               })}
             </div>
-
             <p style={{ marginTop: 16, fontSize: 13, color: "#9ca3af", fontStyle: "italic" }}>{job.message}</p>
           </div>
         )}
@@ -291,7 +361,7 @@ export default function App() {
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
               <h2 style={{ fontSize: 24, fontWeight: 700 }}>Generated Shorts</h2>
-              <button onClick={reset} style={{ fontSize: 13, color: "#a855f7", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+              <button onClick={reset} style={{ fontSize: 13, color: "#a855f7", background: "none", border: "none", cursor: "pointer" }}>
                 + Process Another Video
               </button>
             </div>
@@ -319,17 +389,20 @@ function ClipCard({ clip, jobId, index }: { clip: Clip; jobId: string; index: nu
   const videoSrc = `/proc/clips/${jobId}/${clip.filename}`;
   const thumbSrc = clip.thumbnail ? `/proc/clips/${jobId}/${clip.thumbnail}` : undefined;
   const downloadUrl = `/proc/download/${jobId}/${clip.filename}`;
+  const [copied, setCopied] = useState(false);
 
   const copyTitle = () => {
     navigator.clipboard.writeText(clip.title).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   };
 
   return (
-    <div style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 20, overflow: "hidden", transition: "all 0.25s ease" }}
+    <div
+      style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 20, overflow: "hidden", transition: "all 0.25s ease" }}
       onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-3px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 12px 40px rgba(0,0,0,0.5), 0 0 20px rgba(168,85,247,0.2)"; }}
       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = ""; (e.currentTarget as HTMLDivElement).style.boxShadow = ""; }}
     >
-      {/* Video preview */}
       <div style={{ background: "#000", aspectRatio: "9/16", maxHeight: 280, position: "relative" }}>
         <video controls preload="metadata" poster={thumbSrc} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}>
           <source src={videoSrc} type="video/mp4" />
@@ -339,26 +412,18 @@ function ClipCard({ clip, jobId, index }: { clip: Clip; jobId: string; index: nu
         </span>
       </div>
 
-      {/* Info */}
       <div style={{ padding: 20 }}>
         <h3 style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.4, marginBottom: 6, color: "#fff" }}>{clip.title}</h3>
         <p style={{ color: "#c084fc", fontSize: 12, marginBottom: 8, fontStyle: "italic" }}>"{clip.hook}"</p>
         <p style={{ color: "#6b7280", fontSize: 12, lineHeight: 1.5, marginBottom: 16, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{clip.description}</p>
 
         <div style={{ display: "flex", gap: 8 }}>
-          <a
-            href={downloadUrl}
-            download
-            style={{ flex: 1, padding: "10px", borderRadius: 12, background: "linear-gradient(135deg, #a855f7, #ec4899)", color: "#fff", fontWeight: 600, fontSize: 13, textAlign: "center", textDecoration: "none", display: "block" }}
-          >
+          <a href={downloadUrl} download style={{ flex: 1, padding: "10px", borderRadius: 12, background: "linear-gradient(135deg, #a855f7, #ec4899)", color: "#fff", fontWeight: 600, fontSize: 13, textAlign: "center", textDecoration: "none", display: "block" }}>
             Download
           </a>
-          <button
-            onClick={copyTitle}
-            title="Copy title"
-            style={{ padding: "10px 14px", borderRadius: 12, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "#d1d5db", fontSize: 12, cursor: "pointer" }}
-          >
-            Copy Title
+          <button onClick={copyTitle} title="Copy title"
+            style={{ padding: "10px 14px", borderRadius: 12, background: copied ? "rgba(74,222,128,0.15)" : "rgba(255,255,255,0.05)", border: `1px solid ${copied ? "rgba(74,222,128,0.4)" : "rgba(255,255,255,0.1)"}`, color: copied ? "#4ade80" : "#d1d5db", fontSize: 12, cursor: "pointer", transition: "all 0.2s" }}>
+            {copied ? "Copied!" : "Copy Title"}
           </button>
         </div>
       </div>

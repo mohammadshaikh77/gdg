@@ -84,30 +84,15 @@ def get_video_info(video_path: Path) -> Dict:
 # Download
 # ---------------------------------------------------------------------------
 
-def _probe_is_live(url: str) -> bool:
-    try:
-        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True}) as ydl:
-            info = ydl.extract_info(url, download=False)
-            return bool(info.get("is_live", False))
-    except Exception:
-        return False
+COOKIES_PATH = Path(__file__).parent / "youtube_cookies.txt"
 
 
-def download_youtube(
-    url: str, output_dir: Path, job_id: str, jobs: Dict
-) -> Optional[Path]:
-    update_job(jobs, job_id, message="Probing video source...", progress=5)
-
-    is_live = _probe_is_live(url)
-    if is_live:
-        update_job(
-            jobs, job_id,
-            message="Live stream detected — downloading available content...",
-            progress=7,
-        )
-
-    ydl_opts: Dict[str, Any] = {
-        # Prefer 1080p mp4; fall back gracefully for live/restricted formats
+def _ytdlp_base_opts(output_dir: Path) -> Dict[str, Any]:
+    """
+    Base yt-dlp options.  If youtube_cookies.txt is present it is used for
+    authentication (bypasses bot-detection on server IPs).
+    """
+    opts: Dict[str, Any] = {
         "format": (
             "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]"
             "/bestvideo[height<=1080]+bestaudio"
@@ -118,7 +103,11 @@ def download_youtube(
         "quiet": True,
         "no_warnings": True,
         "merge_output_format": "mp4",
-        # Needed for very long videos / live VODs
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android", "tv_embedded", "web"],
+            }
+        },
         "socket_timeout": 60,
         "retries": 5,
         "fragment_retries": 10,
@@ -127,9 +116,46 @@ def download_youtube(
             "preferedformat": "mp4",
         }],
     }
+    if COOKIES_PATH.exists() and COOKIES_PATH.stat().st_size > 0:
+        opts["cookiefile"] = str(COOKIES_PATH)
+    return opts
 
+
+def _probe_is_live(url: str, cookies_path: Optional[Path] = None) -> bool:
+    try:
+        opts: Dict[str, Any] = {
+            "quiet": True,
+            "no_warnings": True,
+            "extractor_args": {"youtube": {"player_client": ["android"]}},
+        }
+        if cookies_path and cookies_path.exists():
+            opts["cookiefile"] = str(cookies_path)
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            return bool(info.get("is_live", False))
+    except Exception:
+        return False
+
+
+def download_youtube(
+    url: str, output_dir: Path, job_id: str, jobs: Dict
+) -> Optional[Path]:
+    has_cookies = COOKIES_PATH.exists() and COOKIES_PATH.stat().st_size > 0
+
+    update_job(jobs, job_id,
+               message="Downloading video..." + (" (with cookies)" if has_cookies else ""),
+               progress=5)
+
+    is_live = _probe_is_live(url, COOKIES_PATH if has_cookies else None)
     if is_live:
-        # Download from the beginning of an active live stream
+        update_job(
+            jobs, job_id,
+            message="Live stream detected — downloading available content...",
+            progress=7,
+        )
+
+    ydl_opts = _ytdlp_base_opts(output_dir)
+    if is_live:
         ydl_opts["live_from_start"] = True
 
     try:
@@ -279,45 +305,44 @@ def _build_crop_filter(width: int, height: int) -> str:
 def apply_visual_effects(video_path: Path, out_path: Path) -> bool:
     """
     Single ffmpeg pass:
-      crop (9:16 centre) → scale 1080×1920 → zoompan punch zoom
-      → vignette PI/4 → eq (contrast 1.1, saturation 1.4)
-    Falls back to crop+scale+eq only if zoompan fails (e.g. very short clip).
+      crop (9:16 centre) → scale to 1210×2150 (12 % over-scale) →
+      crop back to 1080×1920 (punch-zoom look, CPU-fast) →
+      vignette PI/4 → eq (contrast 1.1, saturation 1.4)
+
+    Using over-scale + centre-crop is visually identical to a static zoompan
+    but completes in seconds instead of minutes on CPU.
     """
     info = get_video_info(video_path)
     crop = _build_crop_filter(info["width"], info["height"])
 
-    # Slow punch zoom: 1.0 → 1.15 over the clip
-    zoompan = (
-        "zoompan="
-        "z='min(zoom+0.00015,1.15)':"
-        "d=999999:"
-        "x='iw/2-(iw/zoom/2)':"
-        "y='ih/2-(ih/zoom/2)'"
-    )
-
-    vf_full = (
-        f"{crop},scale=1080:1920,{zoompan},"
-        f"vignette=PI/4,eq=contrast=1.1:saturation=1.4"
+    # 12 % punch-zoom: scale to 1210×2150, crop centre to 1080×1920
+    # (1210-1080)//2 = 65 px each side, (2150-1920)//2 = 115 px top/bottom
+    vf = (
+        f"{crop},"
+        f"scale=1210:2150,"
+        f"crop=1080:1920:65:115,"
+        f"vignette=PI/4,"
+        f"eq=contrast=1.1:saturation=1.4"
     )
 
     ok, _ = run_ffmpeg([
         "ffmpeg", "-i", str(video_path),
-        "-vf", vf_full,
+        "-vf", vf,
         "-c:v", "libx264", "-preset", "fast", "-crf", "22",
         "-c:a", "aac", "-b:a", "128k",
         str(out_path), "-y",
-    ], timeout=900)
+    ], timeout=600)
 
     if not ok or not out_path.exists():
-        # Fallback: skip zoompan (too short / unusual frame rate)
-        vf_simple = f"{crop},scale=1080:1920,eq=contrast=1.1:saturation=1.4"
+        # Fallback: plain crop + scale only
+        vf_plain = f"{crop},scale=1080:1920"
         ok, _ = run_ffmpeg([
             "ffmpeg", "-i", str(video_path),
-            "-vf", vf_simple,
+            "-vf", vf_plain,
             "-c:v", "libx264", "-preset", "fast", "-crf", "22",
             "-c:a", "aac", "-b:a", "128k",
             str(out_path), "-y",
-        ], timeout=600)
+        ], timeout=300)
 
     return ok and out_path.exists()
 

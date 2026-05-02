@@ -6,7 +6,7 @@ from typing import Dict, Any, Optional
 
 import aiofiles
 from fastapi import FastAPI, UploadFile, File, Form
-from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -25,6 +25,9 @@ WORK_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR = WORK_DIR / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+# Persistent cookies file — survives server restarts
+COOKIES_PATH = Path(__file__).parent / "youtube_cookies.txt"
+
 app.mount("/clips", StaticFiles(directory=str(WORK_DIR)), name="clips")
 
 jobs: Dict[str, Any] = {}
@@ -36,7 +39,10 @@ async def start_process(
     file: Optional[UploadFile] = File(None),
 ):
     if not youtube_url and not file:
-        return JSONResponse({"error": "Provide a YouTube URL or upload a video file."}, status_code=400)
+        return JSONResponse(
+            {"error": "Provide a YouTube URL or upload a video file."},
+            status_code=400,
+        )
 
     job_id = str(uuid.uuid4())[:8]
     jobs[job_id] = {
@@ -75,6 +81,36 @@ async def get_status(job_id: str):
     if job_id not in jobs:
         return JSONResponse({"error": "Job not found"}, status_code=404)
     return JSONResponse(jobs[job_id])
+
+
+@app.get("/api/cookies-status")
+async def cookies_status():
+    exists = COOKIES_PATH.exists() and COOKIES_PATH.stat().st_size > 0
+    return JSONResponse({"has_cookies": exists})
+
+
+@app.post("/api/upload-cookies")
+async def upload_cookies(file: UploadFile = File(...)):
+    content = await file.read()
+    if not content:
+        return JSONResponse({"error": "Empty file."}, status_code=400)
+    # Basic sanity check — Netscape cookie files start with a comment
+    text = content.decode("utf-8", errors="ignore")
+    if "youtube.com" not in text.lower() and "HTTP" not in text:
+        return JSONResponse(
+            {"error": "This doesn't look like a YouTube cookies file. "
+                       "Export cookies from youtube.com using a browser extension."},
+            status_code=400,
+        )
+    COOKIES_PATH.write_bytes(content)
+    return JSONResponse({"ok": True, "message": "Cookies saved. YouTube downloads unlocked."})
+
+
+@app.delete("/api/upload-cookies")
+async def delete_cookies():
+    if COOKIES_PATH.exists():
+        COOKIES_PATH.unlink()
+    return JSONResponse({"ok": True})
 
 
 @app.get("/download/{job_id}/{filename}")
