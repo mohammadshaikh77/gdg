@@ -78,3 +78,9 @@ id = "VhNz_G5AU2u3H6U2ZC3D5"
 uri = "file://horror_preview.mp4"
 type = "video"
 title = "Horror Mode — The Rake (22s YouTube Short)"
+
+[[outputs]]
+id = "o3YDegAqoR2R4uKjRx1Pm"
+uri = "file://reddit_preview.mp4"
+type = "video"
+title = "Reddit Story Mode — TIFU by telling my boss I loved him (16s Short)"
