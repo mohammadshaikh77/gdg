@@ -1,0 +1,48 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}THINK {\kf16}THEY {\kf18}CAN {\kf18}DO
+Dialogue: 0,0:00:00.74,0:00:01.20,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}IT. {\kf1}WE {\kf26}DO. {\kf6}BUT
+Dialogue: 0,0:00:01.20,0:00:01.82,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}THE {\kf18}{\1c&H000000FF&}TRUTH{\1c&HFFFFFF&} {\kf8}OF {\kf20}THE
+Dialogue: 0,0:00:01.82,0:00:02.42,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}MATTER {\kf36}IS, {\kf4}IT'S {\kf14}A
+Dialogue: 0,0:00:02.42,0:00:03.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}VERY {\kf28}SMALL {\kf30}NUMBER {\kf8}OF
+Dialogue: 0,0:00:03.32,0:00:03.88,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}PEOPLE {\kf18}CAN {\kf20}DO {\kf1}IT
+Dialogue: 0,0:00:03.88,0:00:04.92,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}WE {\kf60}DO. {\kf22}LOOK, {\kf10}THE
+Dialogue: 0,0:00:04.92,0:00:05.80,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf56}****. {\kf12}WHAT {\kf16}AM {\kf4}I
+Dialogue: 0,0:00:05.80,0:00:07.20,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf96}DOING? {\kf18}WHAT {\kf12}AM {\kf14}I
+Dialogue: 0,0:00:07.20,0:00:08.64,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf54}DOING, {\kf64}MAN? {\kf24}YEAH, {\kf2}WE
+Dialogue: 0,0:00:08.64,0:00:10.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}GO {\kf12}TO {\kf76}BUMPING. {\kf50}THE
+Dialogue: 0,0:00:10.16,0:00:11.12,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}REAL {\kf26}TERMINAL {\kf32}IS {\kf18}JUST
+Dialogue: 0,0:00:11.12,0:00:11.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}A {\kf18}BREAK {\kf34}FULL. {\kf4}THIS
+Dialogue: 0,0:00:11.78,0:00:12.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}IS {\kf1}THE {\kf12}BREAK {\kf26}OF
+Dialogue: 0,0:00:12.32,0:00:12.98,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}FALL {\kf16}WE {\kf22}CALL {\kf14}IT,
+Dialogue: 0,0:00:13.42,0:00:14.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}BUMPS. {\kf82}AH. {\kf22}THIS {\kf16}IS
+Dialogue: 0,0:00:14.74,0:00:15.84,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}WHAT {\kf8}WE {\kf32}DO {\kf62}IT.
+Dialogue: 0,0:00:25.14,0:00:26.58,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}THAT {\kf18}WAS {\kf86}SHINNESTUCK. {\kf28}SUPER
+Dialogue: 0,0:00:26.58,0:00:27.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf30}IMPORTANT {\kf10}TO {\kf16}TALK {\kf18}TO
+Dialogue: 0,0:00:27.32,0:00:27.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}THAT {\kf8}CHANNEL {\kf22}WHEN {\kf2}YOU
+Dialogue: 0,0:00:27.72,0:00:28.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}GO {\kf16}DOWN {\kf20}ON {\kf8}THIS
+Dialogue: 0,0:00:28.32,0:00:29.34,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}RIGHT {\kf52}NOW. {\kf18}SECOND {\kf18}THING
+Dialogue: 0,0:00:29.34,0:00:30.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}IS {\kf20}WASH {\kf28}AWAY, {\kf16}SLAP
+Dialogue: 0,0:00:30.16,0:00:32.98,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}THE {\kf194}MAT. {\kf20}THIS {\kf44}HELPS
+Dialogue: 0,0:00:32.98,0:00:34.40,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf80}SPREAD {\kf28}ALL {\kf14}THE {\kf20}ENERGY
+Dialogue: 0,0:00:34.40,0:00:34.88,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}THAT {\kf14}YOU'RE {\kf8}GOING {\kf6}TO
+Dialogue: 0,0:00:34.88,0:00:35.82,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}GET {\kf14}FROM {\kf24}THIS {\kf44}BUMP.
+Dialogue: 0,0:00:35.88,0:00:36.36,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}IT'S {\kf8}THE {\kf4}ROUTE {\kf14}YOUR
+Dialogue: 0,0:00:36.36,0:00:42.36,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf524}BODY. {\kf20}NOT {\kf46}BAD. {\kf10}I
+Dialogue: 0,0:00:42.36,0:00:43.20,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}MEAN, {\kf12}WE'RE {\kf28}ALSO {\kf16}IN
+Dialogue: 0,0:00:43.20,0:00:44.18,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}THIS {\kf34}PLANET {\kf26}YOU {\kf24}COME
+Dialogue: 0,0:00:44.18,0:00:45.26,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}THROUGH {\kf22}A {\kf22}SPORTS {\kf40}FACILITY

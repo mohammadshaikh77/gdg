@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from processor import process_video, WORK_DIR
+from documentary import run_documentary, WORK_DIR as DOC_DIR
 
 app = FastAPI(title="ClipForge API", root_path="/proc")
 
@@ -29,8 +30,10 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 COOKIES_PATH = Path(__file__).parent / "youtube_cookies.txt"
 
 app.mount("/clips", StaticFiles(directory=str(WORK_DIR)), name="clips")
+app.mount("/docs-media", StaticFiles(directory=str(DOC_DIR)), name="docs-media")
 
 jobs: Dict[str, Any] = {}
+doc_jobs: Dict[str, Any] = {}
 
 
 @app.post("/api/process")
@@ -124,6 +127,70 @@ async def download_clip(job_id: str, filename: str):
         media_type="video/mp4",
         filename=safe_name,
         headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
+
+
+@app.post("/api/documentary/generate")
+async def start_documentary(
+    topic: str = Form(...),
+    tone: str = Form("Dark and Cinematic"),
+    style: str = Form("Documentary"),
+):
+    if not topic.strip():
+        return JSONResponse({"error": "Topic is required."}, status_code=400)
+
+    job_id = str(uuid.uuid4())[:8]
+    doc_jobs[job_id] = {
+        "id": job_id,
+        "status": "scripting",
+        "progress": 0,
+        "message": "Starting…",
+        "scenes": [],
+        "voiceover_file": None,
+        "zip_file": None,
+        "metadata": {},
+        "error": None,
+    }
+
+    t = threading.Thread(
+        target=run_documentary,
+        args=(job_id, topic.strip(), tone, style, doc_jobs),
+        daemon=True,
+    )
+    t.start()
+    return JSONResponse({"job_id": job_id})
+
+
+@app.get("/api/documentary/status/{job_id}")
+async def doc_status(job_id: str):
+    if job_id not in doc_jobs:
+        return JSONResponse({"error": "Job not found"}, status_code=404)
+    return JSONResponse(doc_jobs[job_id])
+
+
+@app.get("/api/documentary/regenerate-script/{job_id}")
+async def regenerate_script(job_id: str, topic: str, tone: str, style: str):
+    """Re-run only Step 1 (script) without re-fetching visuals."""
+    from documentary import fetch_wikipedia_script
+    import json as _json
+    scenes = fetch_wikipedia_script(topic, tone, style)
+    job_dir = DOC_DIR / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+    (job_dir / "scenes.json").write_text(_json.dumps(scenes, ensure_ascii=False, indent=2))
+    if job_id in doc_jobs:
+        doc_jobs[job_id]["scenes"] = scenes
+    return JSONResponse({"scenes": scenes})
+
+
+@app.get("/download/documentary/{job_id}/{filename}")
+async def download_documentary(job_id: str, filename: str):
+    path = DOC_DIR / job_id / filename
+    if not path.exists():
+        return JSONResponse({"error": "File not found"}, status_code=404)
+    media = "application/zip" if filename.endswith(".zip") else "audio/mpeg"
+    return FileResponse(
+        str(path), media_type=media, filename=filename,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
