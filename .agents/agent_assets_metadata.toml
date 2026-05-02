@@ -72,3 +72,9 @@ id = "jBcWXYQKMAZtu9E1IrFgg"
 uri = "file://python-backend/output/cb06f464/clip_3.mp4"
 type = "video"
 title = "Clip 4 — 28s · \"Every, every part of my body is sore, man.\""
+
+[[outputs]]
+id = "VhNz_G5AU2u3H6U2ZC3D5"
+uri = "file://horror_preview.mp4"
+type = "video"
+title = "Horror Mode — The Rake (22s YouTube Short)"
