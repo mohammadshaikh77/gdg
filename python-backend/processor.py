@@ -85,12 +85,41 @@ def get_video_info(video_path: Path) -> Dict:
 # ---------------------------------------------------------------------------
 
 COOKIES_PATH = Path(__file__).parent / "youtube_cookies.txt"
+_POT_SCRIPT = Path(__file__).parent / "generate_pot.js"
+_pot_cache: Dict[str, Any] = {}
+
+
+def _generate_po_token() -> Dict[str, str]:
+    """
+    Generate a YouTube PO Token + visitorData via Node.js jsdom.
+    Returns {"poToken": "...", "visitorData": "..."} or {} on failure.
+    Cache result for 30 minutes to avoid re-generating on every job.
+    """
+    import time
+    now = time.time()
+    if _pot_cache.get("expires", 0) > now:
+        return _pot_cache.get("data", {})
+
+    try:
+        result = subprocess.run(
+            ["node", str(_POT_SCRIPT)],
+            capture_output=True, text=True, timeout=30,
+        )
+        if result.returncode == 0 and result.stdout:
+            data = json.loads(result.stdout)
+            _pot_cache["data"] = data
+            _pot_cache["expires"] = now + 1800  # 30 min TTL
+            return data
+    except Exception:
+        pass
+    return {}
 
 
 def _ytdlp_base_opts(output_dir: Path) -> Dict[str, Any]:
     """
-    Base yt-dlp options.  If youtube_cookies.txt is present it is used for
-    authentication (bypasses bot-detection on server IPs).
+    Base yt-dlp options. Uses android_vr client by default — it bypasses
+    YouTube's n-challenge and bot-detection without needing cookies or PO Tokens.
+    Cookies are still used when present for age-restricted / private videos.
     """
     opts: Dict[str, Any] = {
         "format": (
@@ -103,9 +132,10 @@ def _ytdlp_base_opts(output_dir: Path) -> Dict[str, Any]:
         "quiet": True,
         "no_warnings": True,
         "merge_output_format": "mp4",
+        # android_vr bypasses n-challenge; fallback to default auto-selection
         "extractor_args": {
             "youtube": {
-                "player_client": ["android", "tv_embedded", "web"],
+                "player_client": ["android_vr", "android", "web"],
             }
         },
         "socket_timeout": 60,
@@ -121,15 +151,15 @@ def _ytdlp_base_opts(output_dir: Path) -> Dict[str, Any]:
     return opts
 
 
-def _probe_is_live(url: str, cookies_path: Optional[Path] = None) -> bool:
+def _probe_is_live(url: str) -> bool:
     try:
         opts: Dict[str, Any] = {
             "quiet": True,
             "no_warnings": True,
-            "extractor_args": {"youtube": {"player_client": ["android"]}},
+            "extractor_args": {"youtube": {"player_client": ["android_vr"]}},
         }
-        if cookies_path and cookies_path.exists():
-            opts["cookiefile"] = str(cookies_path)
+        if COOKIES_PATH.exists():
+            opts["cookiefile"] = str(COOKIES_PATH)
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=False)
             return bool(info.get("is_live", False))
@@ -140,13 +170,9 @@ def _probe_is_live(url: str, cookies_path: Optional[Path] = None) -> bool:
 def download_youtube(
     url: str, output_dir: Path, job_id: str, jobs: Dict
 ) -> Optional[Path]:
-    has_cookies = COOKIES_PATH.exists() and COOKIES_PATH.stat().st_size > 0
+    update_job(jobs, job_id, message="Downloading video...", progress=5)
 
-    update_job(jobs, job_id,
-               message="Downloading video..." + (" (with cookies)" if has_cookies else ""),
-               progress=5)
-
-    is_live = _probe_is_live(url, COOKIES_PATH if has_cookies else None)
+    is_live = _probe_is_live(url)
     if is_live:
         update_job(
             jobs, job_id,
