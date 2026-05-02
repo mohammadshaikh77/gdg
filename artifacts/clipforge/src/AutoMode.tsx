@@ -204,12 +204,13 @@ export default function AutoMode() {
     const v = channelInput.trim();
     if (!v || config.source_channels.includes(v)) return;
     const updated = [...config.source_channels, v];
-    setConfig(c => ({ ...c, source_channels: updated }));
     setChannelInput("");
+    save({ source_channels: updated });
   };
 
   const removeChannel = (ch: string) => {
-    setConfig(c => ({ ...c, source_channels: c.source_channels.filter(x => x !== ch) }));
+    const updated = config.source_channels.filter(x => x !== ch);
+    save({ source_channels: updated });
   };
 
   const toggleDay = (d: string) => {
