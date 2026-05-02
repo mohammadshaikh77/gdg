@@ -5,13 +5,21 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 
 import aiofiles
-from fastapi import FastAPI, UploadFile, File, Form, Request
+from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 
 from processor import process_video, WORK_DIR
 
-app = FastAPI(title="ClipForge")
+app = FastAPI(title="ClipForge API", root_path="/proc")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 WORK_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR = WORK_DIR / "uploads"
@@ -19,15 +27,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app.mount("/clips", StaticFiles(directory=str(WORK_DIR)), name="clips")
 
-BASE_DIR = Path(__file__).parent
-INDEX_HTML = (BASE_DIR / "templates" / "index.html").read_text(encoding="utf-8")
-
 jobs: Dict[str, Any] = {}
-
-
-@app.get("/", response_class=HTMLResponse)
-async def index():
-    return HTMLResponse(content=INDEX_HTML)
 
 
 @app.post("/api/process")

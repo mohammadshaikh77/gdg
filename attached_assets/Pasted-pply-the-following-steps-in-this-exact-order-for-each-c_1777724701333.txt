@@ -1,0 +1,25 @@
+pply the following steps in this exact order for each clip. First cut the raw clip from the source using stream copy for speed. Second crop from the center of the frame to achieve a 9:16 ratio and scale to 1080x1920. Third apply all visual effects in a single filter pass in this order: crop, scale, zoompan for a slow zoom punch effect, vignette at PI/4, and color boost with contrast 1.1 and saturation 1.4. Fourth apply speed ramping by detecting silent segments using silencedetect and speeding them up by the SPEED_RAMP_FACTOR. This step must record a speed map of every sped-up segment including its original start time, original end time, and speed factor so that caption timestamps can be adjusted later. Apply matching audio tempo changes. Fifth add background music by selecting a random MP3 from the music folder, looping it to clip duration, ducking it to MUSIC_DUCK_VOLUME under detected speech segments and restoring to MUSIC_VOLUME_BASE between speech, then mixing with the clip audio. Sixth apply 0.3 second fade in and fade out to both video and audio. Seventh generate the ASS subtitle file using the speed map for timestamp correction. Eighth burn the captions into the video. This must be the absolute last visual step — never before color grading or effects. Ninth export the final MP4 using H264 with fast preset and CRF 18, AAC audio, 8Mbps video bitrate, 192kbps audio bitrate, and faststart flag for web playback.
+
+Music files in the music folder must be MP3 format, 44100Hz, stereo, 128kbps or higher. If the music folder is empty, skip music mixing without crashing.
+
+---
+
+## Karaoke Captions in ASS Format
+
+Generate ASS subtitle files with the following properties. Font is Impact at size 88, bottom aligned with a vertical margin of 120 pixels, white text with a 3 pixel black outline. Define three styles: Default for white inactive words, Highlight for the active word in yellow, and Energy for energy words in red.
+
+Group transcript words into chunks of 3 to 5 words each. Each chunk becomes one subtitle event timed from the first word start to the last word end. Within each chunk use karaoke timing tags so each word highlights in yellow as it is spoken. Words matching ENERGY_WORDS render in red using the Energy style. Apply a scale pop animation of 110 percent on the chunk start that decays within 0.1 seconds for a punchy word pop effect.
+
+Before writing any timestamps, pass them through the timestamp adjustment function that uses the speed map to shift times forward or backward proportionally for every sped-up segment. If the speed map is empty because no speed ramping was applied, pass timestamps through unchanged.
+
+---
+
+## Thumbnail Generation
+
+For each clip, detect the highest motion frame by running ffprobe with a scene change filter and extracting the frame with the highest scene score. Extract that frame as a JPEG using FFmpeg. Then use Pillow to overlay a semi-transparent dark bar across the bottom third of the 1080x1920 image. Draw the clip title in Impact or Arial Black font, auto-sized to fit the width, in white with a 3 pixel black outline stroke, centered in the lower quarter. Optionally add a small bright orange pill badge in the top right corner containing the most energetic phrase from the clip in 4 words or fewer. Save as JPEG at quality 95 to thumbnails/job_id/thumb_n.jpg.
+
+---
+
+## Metadata Generation
+
+Use NLTK for all text processing. Download punkt, averaged_perceptron_tagger, and stopwords on first run. Generate a title by scoring each sentence in the clip transcript by energy score, picking the highest scoring one, truncating to 60 characters, and appending the hashtag Shorts. Generate a description consisting of the hook sentence from the clip, followed by a call to action line saying follow for more, followed by the hashtags, followed by the disclaimer line. Generate hashtags by extracting nouns from the full clip transcript using POS tagging, filtering out stopwords and words shorter than 4 characters, taking the top 8 by frequency, and always appending Shorts, YouTube, and Viral. Generate a tags list from the same nouns plus user keywords, staying within YouTube's 500 character tag limit, formatted as a comma-separated plain text string ready to paste directly into YouTube Studio. Include a suggested upload time note saying Tuesday through Thursday between 3 and 5 PM local time is peak Shorts traffic. Always include the disclaimer: only upload content you own or have full permission to use.
