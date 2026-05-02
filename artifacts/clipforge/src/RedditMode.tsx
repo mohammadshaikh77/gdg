@@ -12,22 +12,11 @@ const card: React.CSSProperties = {
   padding: 32,
 };
 
-const BG_OPTIONS = [
-  { value: "minecraft",  label: "⛏ Minecraft Parkour",    desc: "Classic" },
-  { value: "subway",     label: "🏃 Subway Surfers",       desc: "Trending" },
-  { value: "cooking",    label: "🍳 Satisfying Cooking",   desc: "ASMR" },
-  { value: "satisfying", label: "✨ Oddly Satisfying",     desc: "Viral" },
-  { value: "nature",     label: "🌊 Nature & Waterfall",   desc: "Chill" },
-  { value: "space",      label: "🌌 Space & Galaxy",       desc: "Cinematic" },
-  { value: "city",       label: "🌃 City Timelapse",       desc: "Urban" },
-  { value: "sand",       label: "🏖 Sand Art",             desc: "Hypnotic" },
-];
-
 const STEPS = [
   { key: "fetching",    label: "Fetch Reddit Post",           num: 1 },
   { key: "scripting",   label: "AI Narrator Script",          num: 2 },
   { key: "voice",       label: "Generate Voiceover",          num: 3 },
-  { key: "background",  label: "Download Background Footage", num: 4 },
+  { key: "background",  label: "Load Subway Surfers Background", num: 4 },
   { key: "composing",   label: "Compose Final Short",         num: 5 },
 ];
 const STEP_ORDER = STEPS.map(s => s.key).concat(["done"]);
@@ -92,7 +81,6 @@ export default function RedditMode() {
   const [inputTab, setInputTab] = useState<"url" | "paste">("url");
   const [url, setUrl]           = useState("");
   const [pasteText, setPasteText] = useState("");
-  const [bgStyle, setBgStyle]   = useState("minecraft");
   const [jobId, setJobId]       = useState<string | null>(null);
   const [job, setJob]           = useState<Job | null>(null);
   const [loading, setLoading]   = useState(false);
@@ -135,7 +123,7 @@ export default function RedditMode() {
       }
       fd.append("manual_text", pasteText.trim());
     }
-    fd.append("bg_style", bgStyle);
+    fd.append("bg_style", "subway");
     setLoading(true); setJob(null); setJobId(null);
     try {
       const r = await fetch(`${API}/api/reddit/generate`, { method: "POST", body: fd });
@@ -152,7 +140,7 @@ export default function RedditMode() {
 
   const reset = () => {
     if (pollRef.current) clearInterval(pollRef.current);
-    setJobId(null); setJob(null); setError(null); setLoading(false); setUrl("");
+    setJobId(null); setJob(null); setError(null); setLoading(false); setUrl(""); setPasteText("");
   };
 
   const isDone  = job?.status === "done";
@@ -236,31 +224,22 @@ export default function RedditMode() {
             </>
           )}
 
-          {/* Background selector */}
-          <label style={{ display: "block", fontSize: 13, color: "#9ca3af", marginBottom: 12 }}>
-            Background footage style
-          </label>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10, marginBottom: 28 }}>
-            {BG_OPTIONS.map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => setBgStyle(opt.value)}
-                disabled={!!isRunning}
-                style={{
-                  padding: "10px 12px", borderRadius: 12, border: "none",
-                  background: bgStyle === opt.value
-                    ? "rgba(255,69,0,0.2)" : "rgba(255,255,255,0.05)",
-                  border: bgStyle === opt.value
-                    ? "1px solid #FF4500" : "1px solid rgba(255,255,255,0.08)",
-                  color: bgStyle === opt.value ? "#FF6534" : "#9ca3af",
-                  cursor: "pointer", textAlign: "left", transition: "all 0.15s",
-                  display: "flex", flexDirection: "column", gap: 2,
-                }}
-              >
-                <span style={{ fontSize: 13, fontWeight: 600 }}>{opt.label}</span>
-                <span style={{ fontSize: 11, opacity: 0.7 }}>{opt.desc}</span>
-              </button>
-            ))}
+          {/* Background badge */}
+          <div style={{
+            display: "flex", alignItems: "center", gap: 10, marginBottom: 24,
+            padding: "12px 16px", borderRadius: 12,
+            background: "rgba(255,69,0,0.08)", border: "1px solid rgba(255,69,0,0.25)",
+          }}>
+            <span style={{ fontSize: 22 }}>🏃</span>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#FF6534" }}>Subway Surfers Gameplay</div>
+              <div style={{ fontSize: 11, color: "#6b7280" }}>Underground subway runner footage — the #1 viral background</div>
+            </div>
+            <span style={{
+              marginLeft: "auto", fontSize: 11, fontWeight: 600,
+              padding: "3px 10px", borderRadius: 999,
+              background: "rgba(255,69,0,0.18)", color: "#FF6534",
+            }}>Trending</span>
           </div>
 
           {/* Subreddit quick picks */}

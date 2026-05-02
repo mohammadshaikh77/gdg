@@ -23,19 +23,11 @@ from gtts import gTTS
 WORK_DIR = Path("/tmp/clipforge_reddit")
 WORK_DIR.mkdir(parents=True, exist_ok=True)
 
+ASSETS_DIR = Path(__file__).parent.parent / "assets"
+SUBWAY_ASSET = ASSETS_DIR / "subway_surfers.mp4"
+
 _lock = threading.Lock()
 FPS = 30
-
-BG_QUERIES = {
-    "minecraft":   "minecraft parkour gameplay",
-    "subway":      "subway surfers endless runner",
-    "cooking":     "satisfying cooking food preparation",
-    "satisfying":  "oddly satisfying asmr slime",
-    "nature":      "waterfall forest nature relaxing",
-    "space":       "space galaxy stars timelapse",
-    "city":        "city night timelapse traffic",
-    "sand":        "sand art kinetic satisfying",
-}
 
 
 # ─── helpers ──────────────────────────────────────────────────────────────────
@@ -498,16 +490,16 @@ def run_reddit(job_id: str, reddit_url: str, bg_style: str, jobs: Dict, manual_t
         dur = _audio_duration(voice_path)
         upd(message=f"Voice ready — {dur:.0f}s.", progress=42)
 
-        # ── 4. Background video ───────────────────────────────────────────
-        upd(status="background", message="Downloading background footage…", progress=43)
+        # ── 4. Background video — always use local Subway Surfers asset ──
+        upd(status="background", message="Loading Subway Surfers background…", progress=43)
         bg_path = job_dir / "background.mp4"
-        query = BG_QUERIES.get(bg_style, BG_QUERIES["minecraft"])
-        ok = _download_pexels_video(query, bg_path)
-        if not ok:
-            upd(message="Pexels unavailable — generating fallback background…", progress=50)
-            _fallback_bg(bg_path, dur)
+        if SUBWAY_ASSET.exists():
+            import shutil
+            shutil.copy2(str(SUBWAY_ASSET), str(bg_path))
+            upd(message="Subway Surfers background ready.", progress=60)
         else:
-            upd(message="Background footage downloaded.", progress=60)
+            upd(message="Asset missing — generating fallback background…", progress=50)
+            _fallback_bg(bg_path, dur)
 
         # ── 5. Compose ────────────────────────────────────────────────────
         upd(status="composing", message="Composing final video…", progress=62)

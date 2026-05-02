@@ -84,3 +84,9 @@ id = "o3YDegAqoR2R4uKjRx1Pm"
 uri = "file://reddit_preview.mp4"
 type = "video"
 title = "Reddit Story Mode — TIFU by telling my boss I loved him (16s Short)"
+
+[[outputs]]
+id = "mQd7dva8VXB2KCzrPdadr"
+uri = "file://subway_preview.mp4"
+type = "video"
+title = "Reddit Mode — Subway Surfers Background (46s Short)"
