@@ -45,13 +45,14 @@ type DocJob = {
   message: string;
   scenes: DocScene[];
   voiceover_file: string | null;
+  video_file: string | null;
   zip_file: string | null;
   metadata: { title: string; description: string; hashtags: string };
   error: string | null;
 };
 
 const CLIP_STEPS = ["downloading", "transcribing", "detecting", "clipping", "done"];
-const DOC_STEPS = ["scripting", "visuals", "sfx", "voiceover", "zipping", "done"];
+const DOC_STEPS = ["scripting", "visuals", "voiceover", "sfx", "video", "zipping", "done"];
 
 // ── Shared helpers ─────────────────────────────────────────────────────────
 
@@ -362,11 +363,12 @@ function ShortsTab() {
 // ══════════════════════════════════════════════════════════════════════════════
 
 const DOC_STEP_LABELS = [
-  { key: "scripting",  label: "Generate 8-scene script from Wikipedia", num: 1 },
-  { key: "visuals",    label: "Fetch real footage & images",            num: 2 },
-  { key: "sfx",        label: "Download matching sound effects",        num: 3 },
-  { key: "voiceover",  label: "Generate AI voiceover (edge-tts)",       num: 4 },
-  { key: "zipping",    label: "Package ZIP for CapCut",                 num: 5 },
+  { key: "scripting",  label: "Generate 8-scene script from Wikipedia",     num: 1 },
+  { key: "visuals",    label: "Fetch footage via Pexels & Pixabay",         num: 2 },
+  { key: "voiceover",  label: "Generate per-scene AI voiceover",            num: 3 },
+  { key: "sfx",        label: "Download matching sound effects",            num: 4 },
+  { key: "video",      label: "Assemble documentary video (FFmpeg)",        num: 5 },
+  { key: "zipping",    label: "Package final ZIP",                          num: 6 },
 ];
 
 function DocumentaryTab() {
@@ -410,7 +412,7 @@ function DocumentaryTab() {
       const d = await r.json();
       if (d.error) { setError(d.error); setLoading(false); return; }
       setJobId(d.job_id);
-      setJob({ id: d.job_id, status: "scripting", progress: 0, message: "Starting…", scenes: [], voiceover_file: null, zip_file: null, metadata: { title: "", description: "", hashtags: "" }, error: null });
+      setJob({ id: d.job_id, status: "scripting", progress: 0, message: "Starting…", scenes: [], voiceover_file: null, video_file: null, zip_file: null, metadata: { title: "", description: "", hashtags: "" }, error: null });
       startPolling(d.job_id);
     } catch (e: any) { setError("Failed to connect: " + e.message); setLoading(false); }
   };
@@ -492,7 +494,7 @@ function DocumentaryTab() {
             {isProcessing ? "Generating…" : "🎬 Generate Documentary"}
           </button>
           <p style={{ textAlign: "center", fontSize: 12, color: "#4b5563", marginTop: 12 }}>
-            Wikipedia · Internet Archive · Wikimedia · edge-tts · No paid APIs
+            Pexels · Pixabay · Wikipedia · edge-tts · FFmpeg · No extra cost
           </p>
         </div>
       )}
@@ -523,38 +525,75 @@ function DocumentaryTab() {
       {isDone && job && (
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
-            <h2 style={{ fontSize: 22, fontWeight: 700 }}>Your Documentary Package</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 700 }}>Your Documentary</h2>
             <button onClick={reset} style={{ fontSize: 13, color: "#a855f7", background: "none", border: "none", cursor: "pointer" }}>Start Over</button>
           </div>
 
+          {/* ── Final video player — hero ── */}
+          {job.video_file && (
+            <div style={{ marginBottom: 32, borderRadius: 20, overflow: "hidden", background: "#000", boxShadow: "0 0 40px rgba(220,38,38,0.25)" }}>
+              <div style={{ position: "relative", paddingTop: "177.78%", background: "#000" }}>
+                <video
+                  controls
+                  autoPlay={false}
+                  style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", objectFit: "contain" }}
+                >
+                  <source src={`${API}/docs-media/${jobId}/${job.video_file}`} type="video/mp4" />
+                </video>
+              </div>
+              <div style={{ padding: "16px 20px", display: "flex", gap: 10, background: "rgba(0,0,0,0.6)" }}>
+                <a
+                  href={`${API}/download/documentary/${jobId}/${job.video_file}`}
+                  download
+                  style={{ flex: 1, padding: "12px", borderRadius: 12, background: "linear-gradient(135deg, #dc2626, #b91c1c)", color: "#fff", fontWeight: 700, fontSize: 14, textAlign: "center", textDecoration: "none", display: "block" }}
+                >
+                  ⬇ Download MP4
+                </a>
+                {job.zip_file && (
+                  <a
+                    href={`${API}/download/documentary/${jobId}/${job.zip_file}`}
+                    download
+                    style={{ flex: 1, padding: "12px", borderRadius: 12, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", color: "#d1d5db", fontWeight: 600, fontSize: 14, textAlign: "center", textDecoration: "none", display: "block" }}
+                  >
+                    📦 Download ZIP
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Fallback ZIP if no video rendered */}
+          {!job.video_file && job.zip_file && (
+            <div style={{ display: "flex", gap: 12, marginBottom: 28 }}>
+              <a href={`${API}/download/documentary/${jobId}/${job.zip_file}`} download
+                style={{ flex: 1, padding: "14px", borderRadius: 14, background: "linear-gradient(135deg, #dc2626, #b91c1c)", color: "#fff", fontWeight: 700, fontSize: 15, textAlign: "center", textDecoration: "none", display: "block" }}>
+                📦 Download ZIP
+              </a>
+            </div>
+          )}
+
           {/* Storyboard strip */}
           {job.scenes.length > 0 && (
-            <div style={{ marginBottom: 32 }}>
-              <p style={{ fontSize: 13, color: "#9ca3af", marginBottom: 12, fontWeight: 600 }}>STORYBOARD</p>
-              <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 8 }}>
+            <div style={{ marginBottom: 28 }}>
+              <p style={{ fontSize: 12, color: "#6b7280", marginBottom: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em" }}>Storyboard</p>
+              <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 8 }}>
                 {job.scenes.map(scene => (
-                  <div key={scene.scene_number} style={{ flexShrink: 0, width: 160, background: "rgba(255,255,255,0.05)", borderRadius: 12, overflow: "hidden", border: "1px solid rgba(255,255,255,0.1)" }}>
-                    <div style={{ height: 90, background: "#0a0a0f", position: "relative", overflow: "hidden" }}>
+                  <div key={scene.scene_number} style={{ flexShrink: 0, width: 148, background: "rgba(255,255,255,0.05)", borderRadius: 10, overflow: "hidden", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    <div style={{ height: 84, background: "#0a0a0f", position: "relative", overflow: "hidden" }}>
                       {scene.image_file ? (
-                        <img
-                          src={`${API}/docs-media/${jobId}/${scene.image_file}`}
-                          alt={scene.title}
+                        <img src={`${API}/docs-media/${jobId}/${scene.image_file}`} alt={scene.title}
                           style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
-                        />
+                          onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
                       ) : (
-                        <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#4b5563", fontSize: 11 }}>No image</div>
+                        <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#374151", fontSize: 11 }}>Scene {scene.scene_number}</div>
                       )}
-                      <span style={{ position: "absolute", top: 4, left: 4, background: "rgba(0,0,0,0.7)", color: "#fff", fontSize: 9, padding: "1px 5px", borderRadius: 4, fontWeight: 600 }}>
+                      <span style={{ position: "absolute", top: 3, left: 3, background: "rgba(0,0,0,0.75)", color: "#fff", fontSize: 9, padding: "1px 5px", borderRadius: 4, fontWeight: 700 }}>
                         {scene.scene_number}/{job.scenes.length}
                       </span>
-                      <span style={{ position: "absolute", bottom: 4, right: 4, background: "rgba(0,0,0,0.7)", color: "#9ca3af", fontSize: 9, padding: "1px 5px", borderRadius: 4 }}>
-                        {scene.duration_seconds}s
-                      </span>
                     </div>
-                    <div style={{ padding: "8px 10px" }}>
-                      <p style={{ fontSize: 10, fontWeight: 700, color: "#d8b4fe", marginBottom: 4 }}>{scene.title}</p>
-                      <p style={{ fontSize: 9, color: "#6b7280", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    <div style={{ padding: "6px 8px" }}>
+                      <p style={{ fontSize: 9, fontWeight: 700, color: "#d8b4fe", marginBottom: 3 }}>{scene.title}</p>
+                      <p style={{ fontSize: 8, color: "#6b7280", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                         {scene.narration}
                       </p>
                     </div>
@@ -564,39 +603,31 @@ function DocumentaryTab() {
             </div>
           )}
 
-          {/* Voiceover player */}
-          {job.voiceover_file && (
-            <div style={{ ...card, padding: "20px 24px", marginBottom: 24 }}>
-              <p style={{ fontSize: 13, color: "#9ca3af", marginBottom: 10, fontWeight: 600 }}>VOICEOVER PREVIEW</p>
-              <audio controls style={{ width: "100%", accentColor: "#a855f7" }}>
+          {/* Voiceover audio fallback */}
+          {!job.video_file && job.voiceover_file && (
+            <div style={{ ...card, padding: "16px 20px", marginBottom: 24 }}>
+              <p style={{ fontSize: 12, color: "#6b7280", marginBottom: 8, fontWeight: 600, textTransform: "uppercase" }}>Voiceover</p>
+              <audio controls style={{ width: "100%", accentColor: "#dc2626" }}>
                 <source src={`${API}/docs-media/${jobId}/${job.voiceover_file}`} type="audio/mpeg" />
               </audio>
             </div>
           )}
 
-          {/* Metadata panel */}
+          {/* Metadata */}
           {job.metadata?.title && (
             <div style={{ ...card, padding: "20px 24px", marginBottom: 24 }}>
-              <p style={{ fontSize: 13, color: "#9ca3af", marginBottom: 16, fontWeight: 600 }}>YOUTUBE METADATA</p>
+              <p style={{ fontSize: 12, color: "#6b7280", marginBottom: 16, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em" }}>YouTube Metadata</p>
               <MetaCopyField label="Title" value={job.metadata.title} />
               <MetaCopyField label="Description" value={job.metadata.description} multiline />
               <MetaCopyField label="Hashtags" value={job.metadata.hashtags} />
             </div>
           )}
 
-          {/* Action buttons */}
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            {job.zip_file && (
-              <a href={`${API}/download/documentary/${jobId}/${job.zip_file}`} download
-                style={{ flex: 1, minWidth: 200, padding: "14px", borderRadius: 14, background: "linear-gradient(135deg, #dc2626, #b91c1c)", color: "#fff", fontWeight: 700, fontSize: 15, textAlign: "center", textDecoration: "none", display: "block" }}>
-                📦 Download ZIP
-              </a>
-            )}
-            <button onClick={handleRegen} disabled={regenLoading}
-              style={{ flex: 1, minWidth: 180, padding: "14px", borderRadius: 14, background: "rgba(168,85,247,0.15)", border: "1px solid rgba(168,85,247,0.3)", color: "#d8b4fe", fontWeight: 600, fontSize: 14, cursor: regenLoading ? "not-allowed" : "pointer" }}>
-              {regenLoading ? "Regenerating…" : "🔄 Regenerate Script"}
-            </button>
-          </div>
+          {/* Regenerate */}
+          <button onClick={handleRegen} disabled={regenLoading}
+            style={{ width: "100%", padding: "13px", borderRadius: 14, background: "rgba(168,85,247,0.1)", border: "1px solid rgba(168,85,247,0.25)", color: "#d8b4fe", fontWeight: 600, fontSize: 14, cursor: regenLoading ? "not-allowed" : "pointer" }}>
+            {regenLoading ? "Regenerating script…" : "🔄 Regenerate Script Only (keeps footage)"}
+          </button>
         </div>
       )}
     </>

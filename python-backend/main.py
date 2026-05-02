@@ -187,7 +187,12 @@ async def download_documentary(job_id: str, filename: str):
     path = DOC_DIR / job_id / filename
     if not path.exists():
         return JSONResponse({"error": "File not found"}, status_code=404)
-    media = "application/zip" if filename.endswith(".zip") else "audio/mpeg"
+    if filename.endswith(".zip"):
+        media = "application/zip"
+    elif filename.endswith(".mp4"):
+        media = "video/mp4"
+    else:
+        media = "audio/mpeg"
     return FileResponse(
         str(path), media_type=media, filename=filename,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
