@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 
 import aiofiles
-from fastapi import FastAPI, UploadFile, File, Form
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, UploadFile, File, Form, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -26,15 +26,29 @@ WORK_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR = WORK_DIR / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-# Persistent cookies file — survives server restarts
 COOKIES_PATH = Path(__file__).parent / "youtube_cookies.txt"
 
-app.mount("/clips", StaticFiles(directory=str(WORK_DIR)), name="clips")
-app.mount("/docs-media", StaticFiles(directory=str(DOC_DIR)), name="docs-media")
+app.mount("/clips",      StaticFiles(directory=str(WORK_DIR)), name="clips")
+app.mount("/docs-media", StaticFiles(directory=str(DOC_DIR)),  name="docs-media")
 
-jobs: Dict[str, Any] = {}
+jobs:     Dict[str, Any] = {}
 doc_jobs: Dict[str, Any] = {}
 
+
+# ── Startup: launch scheduler ──────────────────────────────────────────────────
+@app.on_event("startup")
+async def _startup():
+    try:
+        from auto_scheduler import start_scheduler
+        start_scheduler()
+        print("[ClipForge] Automation scheduler started.")
+    except Exception as exc:
+        print(f"[ClipForge] Scheduler start failed: {exc}")
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# SHORTS ROUTES
+# ══════════════════════════════════════════════════════════════════════════════
 
 @app.post("/api/process")
 async def start_process(
@@ -49,12 +63,8 @@ async def start_process(
 
     job_id = str(uuid.uuid4())[:8]
     jobs[job_id] = {
-        "id": job_id,
-        "status": "pending",
-        "progress": 0,
-        "message": "Starting...",
-        "clips": [],
-        "error": None,
+        "id": job_id, "status": "pending", "progress": 0,
+        "message": "Starting...", "clips": [], "error": None,
     }
 
     if youtube_url and youtube_url.strip():
@@ -97,7 +107,6 @@ async def upload_cookies(file: UploadFile = File(...)):
     content = await file.read()
     if not content:
         return JSONResponse({"error": "Empty file."}, status_code=400)
-    # Basic sanity check — Netscape cookie files start with a comment
     text = content.decode("utf-8", errors="ignore")
     if "youtube.com" not in text.lower() and "HTTP" not in text:
         return JSONResponse(
@@ -123,17 +132,19 @@ async def download_clip(job_id: str, filename: str):
         return JSONResponse({"error": "File not found"}, status_code=404)
     safe_name = Path(filename).name
     return FileResponse(
-        str(clip_path),
-        media_type="video/mp4",
-        filename=safe_name,
+        str(clip_path), media_type="video/mp4", filename=safe_name,
         headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
     )
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# DOCUMENTARY ROUTES
+# ══════════════════════════════════════════════════════════════════════════════
+
 @app.post("/api/documentary/generate")
 async def start_documentary(
     topic: str = Form(...),
-    tone: str = Form("Dark and Cinematic"),
+    tone: str  = Form("Dark and Cinematic"),
     style: str = Form("Documentary"),
 ):
     if not topic.strip():
@@ -141,15 +152,9 @@ async def start_documentary(
 
     job_id = str(uuid.uuid4())[:8]
     doc_jobs[job_id] = {
-        "id": job_id,
-        "status": "scripting",
-        "progress": 0,
-        "message": "Starting…",
-        "scenes": [],
-        "voiceover_file": None,
-        "zip_file": None,
-        "metadata": {},
-        "error": None,
+        "id": job_id, "status": "scripting", "progress": 0, "message": "Starting…",
+        "scenes": [], "voiceover_file": None, "zip_file": None,
+        "metadata": {}, "error": None,
     }
 
     t = threading.Thread(
@@ -170,7 +175,6 @@ async def doc_status(job_id: str):
 
 @app.get("/api/documentary/regenerate-script/{job_id}")
 async def regenerate_script(job_id: str, topic: str, tone: str, style: str):
-    """Re-run only Step 1 (script) without re-fetching visuals."""
     from documentary import fetch_wikipedia_script
     import json as _json
     scenes = fetch_wikipedia_script(topic, tone, style)
@@ -187,16 +191,118 @@ async def download_documentary(job_id: str, filename: str):
     path = DOC_DIR / job_id / filename
     if not path.exists():
         return JSONResponse({"error": "File not found"}, status_code=404)
-    if filename.endswith(".zip"):
-        media = "application/zip"
-    elif filename.endswith(".mp4"):
-        media = "video/mp4"
-    else:
-        media = "audio/mpeg"
+    media = "application/zip" if filename.endswith(".zip") else (
+            "video/mp4" if filename.endswith(".mp4") else "audio/mpeg")
     return FileResponse(
         str(path), media_type=media, filename=filename,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# AUTOMATION ROUTES
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.get("/api/automation/config")
+async def auto_get_config():
+    from auto_db import get_config
+    return JSONResponse(get_config())
+
+
+@app.post("/api/automation/config")
+async def auto_save_config(request: Request):
+    from auto_db import save_config
+    from auto_scheduler import reschedule
+    data = await request.json()
+    save_config(data)
+    reschedule()
+    return JSONResponse({"ok": True})
+
+
+@app.get("/api/automation/status")
+async def auto_status():
+    from auto_monitor import get_status
+    from auto_db import get_tokens, get_config
+    from auto_scheduler import next_run_time
+    tokens = get_tokens()
+    cfg    = get_config()
+    mon    = get_status()
+    return JSONResponse({
+        "connected":    bool(tokens),
+        "channel_name": tokens["channel_name"] if tokens else "",
+        "channel_id":   tokens["channel_id"]   if tokens else "",
+        "enabled":      cfg.get("enabled", False),
+        "running":      mon.get("running", False),
+        "last_run":     mon.get("last_run"),
+        "current":      mon.get("current", ""),
+        "log":          mon.get("log", []),
+        "next_run":     next_run_time(),
+    })
+
+
+@app.get("/api/automation/history")
+async def auto_history():
+    from auto_db import get_history
+    return JSONResponse({"history": get_history(30)})
+
+
+@app.get("/api/automation/auth/start")
+async def auto_auth_start():
+    from auto_uploader import build_auth_url
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
+    if not client_id:
+        return JSONResponse(
+            {"error": "GOOGLE_CLIENT_ID secret not set. Add it in the Secrets panel."},
+            status_code=400,
+        )
+    url = build_auth_url()
+    return JSONResponse({"auth_url": url})
+
+
+@app.get("/api/automation/auth/callback")
+async def auto_auth_callback(code: str = "", error: str = "", state: str = ""):
+    if error or not code:
+        # Redirect to frontend with error
+        domain = os.environ.get("REPLIT_DOMAINS", "").split(",")[0].strip()
+        base = f"https://{domain}" if domain else "http://localhost:80"
+        return RedirectResponse(f"{base}/?auth_error={error or 'no_code'}")
+
+    from auto_uploader import exchange_code
+    result = exchange_code(code)
+
+    domain = os.environ.get("REPLIT_DOMAINS", "").split(",")[0].strip()
+    base   = f"https://{domain}" if domain else "http://localhost:80"
+
+    if result.get("ok"):
+        ch = result.get("channel_name", "")
+        return RedirectResponse(f"{base}/?auth_ok=1&channel={ch}")
+    return RedirectResponse(f"{base}/?auth_error={result.get('error','unknown')}")
+
+
+@app.post("/api/automation/auth/revoke")
+async def auto_auth_revoke():
+    from auto_uploader import revoke
+    revoke()
+    return JSONResponse({"ok": True})
+
+
+@app.post("/api/automation/run")
+async def auto_run_now(request: Request):
+    """Manually trigger an automation run."""
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    test_mode = body.get("test_mode", False)
+
+    from auto_monitor import get_status, run_automation
+    if get_status().get("running"):
+        return JSONResponse({"error": "Already running"}, status_code=409)
+
+    t = threading.Thread(target=run_automation, args=(test_mode,), daemon=True)
+    t.start()
+    return JSONResponse({"ok": True, "message": "Automation started."})
 
 
 if __name__ == "__main__":
