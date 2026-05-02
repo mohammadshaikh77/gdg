@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from processor import process_video, WORK_DIR
 from documentary import run_documentary, WORK_DIR as DOC_DIR
+from horror_mode.horror_pipeline import run_horror, WORK_DIR as HORROR_DIR
 
 app = FastAPI(title="ClipForge API", root_path="/proc")
 
@@ -25,14 +26,17 @@ app.add_middleware(
 WORK_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR = WORK_DIR / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+HORROR_DIR.mkdir(parents=True, exist_ok=True)
 
 COOKIES_PATH = Path(__file__).parent / "youtube_cookies.txt"
 
-app.mount("/clips",      StaticFiles(directory=str(WORK_DIR)), name="clips")
-app.mount("/docs-media", StaticFiles(directory=str(DOC_DIR)),  name="docs-media")
+app.mount("/clips",        StaticFiles(directory=str(WORK_DIR)),   name="clips")
+app.mount("/docs-media",   StaticFiles(directory=str(DOC_DIR)),    name="docs-media")
+app.mount("/horror-media", StaticFiles(directory=str(HORROR_DIR)), name="horror-media")
 
-jobs:     Dict[str, Any] = {}
-doc_jobs: Dict[str, Any] = {}
+jobs:        Dict[str, Any] = {}
+doc_jobs:    Dict[str, Any] = {}
+horror_jobs: Dict[str, Any] = {}
 
 
 # ── Startup: launch scheduler ──────────────────────────────────────────────────
@@ -307,6 +311,39 @@ async def auto_run_now(request: Request):
     t = threading.Thread(target=run_automation, args=(test_mode,), daemon=True)
     t.start()
     return JSONResponse({"ok": True, "message": "Automation started."})
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# HORROR MODE ROUTES
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.post("/api/horror/generate")
+async def horror_generate(topic: str = Form(...)):
+    job_id = str(uuid.uuid4())[:12]
+    horror_jobs[job_id] = {
+        "id": job_id,
+        "status": "pending",
+        "progress": 0,
+        "message": "Starting…",
+        "scenes": [],
+        "video_file": None,
+        "error": None,
+    }
+    t = threading.Thread(
+        target=run_horror,
+        args=(job_id, topic, horror_jobs),
+        daemon=True,
+    )
+    t.start()
+    return JSONResponse({"job_id": job_id})
+
+
+@app.get("/api/horror/status/{job_id}")
+async def horror_status(job_id: str):
+    job = horror_jobs.get(job_id)
+    if not job:
+        return JSONResponse({"error": "Job not found"}, status_code=404)
+    return JSONResponse(job)
 
 
 if __name__ == "__main__":

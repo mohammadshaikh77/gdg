@@ -14,35 +14,34 @@ Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.82,0:00:01.84,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}FOR {\kf54}YOU, {\kf8}HOW {\kf24}ARE
-Dialogue: 0,0:00:01.84,0:00:02.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}YOU {\kf24}SO {\kf42}FAMOUS {\kf24}WHEN
-Dialogue: 0,0:00:02.96,0:00:03.64,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}YOU {\kf20}ONLY {\kf30}HAVE {\kf4}A
-Dialogue: 0,0:00:03.64,0:00:04.98,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}HUNDRED {\kf32}AND {\kf38}EIGHTY {\kf36}HUMAN
-Dialogue: 0,0:00:04.98,0:00:06.22,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf86}FOLLOWERS? {\kf1}A {\kf16}HUNDRED {\kf22}AND
-Dialogue: 0,0:00:06.22,0:00:07.90,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}EIGHTY {\kf32}MILLION {\kf84}FOLLOWERS? {\kf30}OH
-Dialogue: 0,0:00:07.90,0:00:08.60,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}MY {\kf32}GOD, {\kf6}I {\kf14}NEED
-Dialogue: 0,0:00:08.60,0:00:10.20,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}TO {\kf76}GET {\kf56}THAT. {\kf12}YEP,
-Dialogue: 0,0:00:10.34,0:00:11.60,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}CHECK {\kf64}OUT. {\kf30}SO, {\kf16}I
-Dialogue: 0,0:00:11.60,0:00:12.48,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}HAVE {\kf12}A {\kf26}PROPOSITION {\kf36}FOR
-Dialogue: 0,0:00:12.48,0:00:13.34,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf44}YOU. {\kf12}HOW {\kf22}ABOUT {\kf8}YOU
-Dialogue: 0,0:00:13.34,0:00:14.28,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}GIVE {\kf26}DAN {\kf24}HOUSING {\kf22}YOUR
-Dialogue: 0,0:00:14.28,0:00:15.88,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf96}PASSWORD? {\kf14}I'LL {\kf48}LOGIN, {\kf2}WE
-Dialogue: 0,0:00:15.88,0:00:16.94,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}CAN {\kf20}CALL {\kf22}THIS {\kf46}SHOW.
-Dialogue: 0,0:00:17.44,0:00:19.18,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}I {\kf30}SHOW {\kf120}SPEEDHOUSING, {\kf10}AND
-Dialogue: 0,0:00:19.18,0:00:19.98,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}THEN {\kf16}WE'LL {\kf20}SPLIT {\kf24}THE
-Dialogue: 0,0:00:19.98,0:00:20.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf42}PROFITS. {\kf10}IT'LL {\kf12}BE {\kf16}GREAT
-Dialogue: 0,0:00:20.78,0:00:21.54,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}FOR {\kf16}BOTH {\kf20}OF {\kf30}US.
-Dialogue: 0,0:00:21.88,0:00:23.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf88}NO. {\kf58}NO! {\kf2}NO! {\kf16}YOU'RE
-Dialogue: 0,0:00:23.52,0:00:24.22,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}BETTER {\kf18}THAN {\kf24}ME! {\kf6}YOU
-Dialogue: 0,0:00:24.22,0:00:24.80,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}THINK {\kf12}YOU'RE {\kf8}BETTER {\kf20}THAN
-Dialogue: 0,0:00:24.80,0:00:25.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}DAN {\kf76}HOUSING? {\kf10}TELL {\kf12}ME
-Dialogue: 0,0:00:25.96,0:00:26.84,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf38}WHAT? {\kf24}I {\kf18}HAVE {\kf8}A
-Dialogue: 0,0:00:26.84,0:00:27.70,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}NEW {\kf26}ACHIEVEMENT {\kf28}FOR {\kf16}YOU
-Dialogue: 0,0:00:27.70,0:00:28.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}THEN. {\kf8}YOU {\kf8}OUGHT {\kf2}TO
-Dialogue: 0,0:00:28.16,0:00:28.84,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}KNOW {\kf12}WHAT {\kf4}IT {\kf42}IS?
-Dialogue: 0,0:00:29.42,0:00:35.06,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf372}WHAT? {\kf36}YOU {\kf120}CAST! {\kf36}WHAT?!
-Dialogue: 0,0:00:40.24,0:00:41.70,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}HE {\kf90}CAST! {\kf1}HE'S {\kf24}KIDDING.
-Dialogue: 0,0:00:41.92,0:00:42.54,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}WHAT {\kf12}IS {\kf16}HE {\kf20}TALKING
-Dialogue: 0,0:00:42.54,0:00:43.90,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf76}ABOUT? {\kf20}LISTEN, {\kf22}I {\kf18}{\1c&H000000FF&}ALWAYS{\1c&HFFFFFF&}
-Dialogue: 0,0:00:43.90,0:00:44.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf42}SAY! {\kf2}I {\kf20}DON'T {\kf20}KNOW,
-Dialogue: 0,0:00:44.80,0:00:45.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}AND {\kf2}I {\kf20}HAVE
+Dialogue: 0,0:00:02.85,0:00:03.59,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}ON {\kf16}THE {\kf18}RED {\kf16}BRA
+Dialogue: 0,0:00:03.59,0:00:04.33,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}AND {\kf20}TELL {\kf26}ME, {\kf12}BROTHER,
+Dialogue: 0,0:00:04.33,0:00:04.87,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}HOW {\kf12}ARE {\kf14}YOU {\kf14}GOING
+Dialogue: 0,0:00:04.87,0:00:05.43,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}TO {\kf16}JOIN {\kf18}THE {\kf16}ROAD
+Dialogue: 0,0:00:05.43,0:00:06.25,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}TO {\kf26}WRESTLE {\kf24}MAKE {\kf20}IT?
+Dialogue: 0,0:00:06.29,0:00:07.01,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}MAN, {\kf28}I'M {\kf2}HAVING {\kf22}A
+Dialogue: 0,0:00:07.01,0:00:07.73,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}TIME {\kf14}IN {\kf14}MY {\kf38}LIFE.
+Dialogue: 0,0:00:07.75,0:00:08.33,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}I {\kf12}WANT {\kf10}TO {\kf20}HEAR
+Dialogue: 0,0:00:08.33,0:00:08.91,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}IT. {\kf10}WE {\kf16}GOT {\kf32}EVERYBODY
+Dialogue: 0,0:00:08.91,0:00:09.81,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf62}HERE. {\kf8}WE'RE {\kf4}ON {\kf16}THE
+Dialogue: 0,0:00:09.81,0:00:11.63,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf70}REINS. {\kf10}BROUGHT {\kf100}MEASURES. {\kf2}SEE
+Dialogue: 0,0:00:11.63,0:00:12.73,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}THEM {\kf76}PUNK? {\kf12}UH {\kf1}-HUH.
+Dialogue: 0,0:00:12.75,0:00:16.56,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}DAN {\kf315}HOUSING. {\kf22}THAT'S {\kf22}RIGHT.
+Dialogue: 0,0:00:17.00,0:00:17.94,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}WWE {\kf26}LIES {\kf16}YOUR {\kf18}DAN
+Dialogue: 0,0:00:17.94,0:00:18.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf54}HOUSING. {\kf6}YOU {\kf10}DON'T {\kf10}KNOW
+Dialogue: 0,0:00:18.74,0:00:19.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}WHAT {\kf8}IT {\kf66}IS? {\kf16}WHAT?
+Dialogue: 0,0:00:21.67,0:00:25.77,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf40}YOU {\kf47}ARE {\kf297}CURSED. {\kf26}WHAT?
+Dialogue: 0,0:00:25.77,0:00:27.88,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf58}WHO {\kf22}THE {\kf87}HELL? {\kf44}WHOOPS.
+Dialogue: 0,0:00:27.96,0:00:28.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}LET'S {\kf46}REDO. {\kf1}I {\kf14}SAY
+Dialogue: 0,0:00:28.74,0:00:29.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}WHAT {\kf28}THEY'RE {\kf6}ALL {\kf24}WRONG.
+Dialogue: 0,0:00:30.12,0:00:30.76,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}I {\kf16}HAD {\kf20}A {\kf14}QUESTION
+Dialogue: 0,0:00:30.76,0:00:31.84,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}FOR {\kf46}YOU. {\kf14}HOW {\kf24}ARE
+Dialogue: 0,0:00:31.84,0:00:32.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}YOU {\kf24}SO {\kf42}FAMOUS {\kf24}WHEN
+Dialogue: 0,0:00:32.96,0:00:34.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}YOU {\kf16}ONLY {\kf32}HAVE {\kf92}180
+Dialogue: 0,0:00:34.52,0:00:36.76,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf46}HUMAN {\kf120}FOLLOWERS? {\kf8}180 {\kf50}MILLION
+Dialogue: 0,0:00:36.76,0:00:38.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf90}FOLLOWERS? {\kf24}OH, {\kf16}MY {\kf26}GOD.
+Dialogue: 0,0:00:39.98,0:00:41.26,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}NO. {\kf18}CHECK {\kf52}OUT. {\kf26}SHOW.
+Dialogue: 0,0:00:41.58,0:00:42.12,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}I {\kf16}HAVE {\kf10}A {\kf28}PROPOSITION
+Dialogue: 0,0:00:42.12,0:00:43.26,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf38}FOR {\kf40}YOU. {\kf14}HOW {\kf22}ABOUT
+Dialogue: 0,0:00:43.26,0:00:44.06,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}YOU {\kf20}GIVE {\kf26}DAN {\kf26}HOUSING
+Dialogue: 0,0:00:44.06,0:00:44.64,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}YOUR {\kf36}PASSWORD?

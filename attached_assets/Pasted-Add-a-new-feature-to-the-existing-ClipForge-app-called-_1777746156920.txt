@@ -1,0 +1,198 @@
+Add a new feature to the existing ClipForge app called:
+
+"AI Horror Mode"
+
+This must be a new tab in the UI without breaking existing features.
+
+--------------------------------------------------
+
+FEATURE GOAL
+
+Generate short horror videos using:
+
+- AI generated script
+- AI generated images
+- Free voice narration
+- Background gameplay video
+- FFmpeg rendering
+
+NO paid APIs allowed.
+
+--------------------------------------------------
+
+UI CHANGES
+
+Add a new tab:
+
+"Horror Mode"
+
+Inside it:
+
+- Input box (Enter horror topic)
+- Generate button
+- Video preview player
+- Download button
+
+--------------------------------------------------
+
+STEP 1 SCRIPT GENERATION
+
+Use free AI (Gemini API or Hugging Face)
+
+Generate 60–90 sec horror story with:
+
+Hook
+Build-up
+Twist
+Peak
+Ending
+
+Keep sentences short and intense.
+
+--------------------------------------------------
+
+STEP 2 SCENE BREAKDOWN
+
+Split script into scenes (3–5 seconds each)
+
+For each scene generate:
+
+scene_text
+image_prompt
+
+--------------------------------------------------
+
+STEP 3 IMAGE GENERATION
+
+For each scene:
+
+Generate horror images using free API
+
+Prompt format:
+
+dark horror cinematic realistic shadows high detail
+
+Example:
+"abandoned hospital hallway flickering lights shadow figure horror realistic"
+
+Save images locally
+
+--------------------------------------------------
+
+STEP 4 VOICE GENERATION
+
+Use FREE method only:
+
+Option A:
+Browser SpeechSynthesis (JS)
+
+Option B:
+gTTS (Python)
+
+Voice style:
+slow
+deep
+serious
+
+--------------------------------------------------
+
+STEP 5 GAMEPLAY BACKGROUND
+
+Use a local looping video file:
+
+/static/gameplay.mp4
+
+Loop it to match total video duration
+
+--------------------------------------------------
+
+STEP 6 VIDEO COMPOSITION
+
+Use FFmpeg
+
+Top layer:
+AI images (full width upper portion)
+
+Bottom layer:
+Gameplay video (smaller strip)
+
+Add:
+zoom effect on images
+fade transitions
+
+--------------------------------------------------
+
+STEP 7 AUDIO
+
+Combine:
+
+voice narration
+optional horror background music
+
+Voice louder than music
+
+--------------------------------------------------
+
+STEP 8 CAPTIONS
+
+Add subtitles:
+
+large bold font
+center or bottom
+sync with scenes
+
+--------------------------------------------------
+
+STEP 9 OUTPUT
+
+Export final video as MP4
+
+Return file to frontend
+
+--------------------------------------------------
+
+IMPORTANT RULES
+
+Do NOT use:
+
+OpenAI API
+ElevenLabs
+Any paid API
+
+Everything must be free
+
+--------------------------------------------------
+
+PERFORMANCE
+
+- Generate scenes sequentially
+- Cache generated images
+- Show loading steps:
+
+Generating script...
+Creating images...
+Generating voice...
+Rendering video...
+
+--------------------------------------------------
+
+FILE STRUCTURE
+
+Add new module:
+
+/horror_mode/
+
+Keep code separate from existing ClipForge logic
+
+--------------------------------------------------
+
+FINAL GOAL
+
+A clean, fast, free horror video generator inside ClipForge
+
+that produces engaging videos with:
+
+AI visuals
+voice narration
+gameplay background
+captions
