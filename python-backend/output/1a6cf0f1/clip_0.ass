@@ -1,0 +1,61 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.20,0:00:01.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf86}EVERYBODY! {\kf8}YOU {\kf24}ARE {\kf36}NOW
+Dialogue: 0,0:00:01.74,0:00:02.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}IN {\kf22}A {\kf40}MR. {\kf26}BEAST
+Dialogue: 0,0:00:02.96,0:00:04.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf102}VIDEO! {\kf12}WE {\kf28}HAVE {\kf34}A
+Dialogue: 0,0:00:04.72,0:00:06.57,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf95}1 {\kf34}-8TH {\kf20}GROCERY {\kf36}STORE
+Dialogue: 0,0:00:06.57,0:00:08.59,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf72}LAST. {\kf36}WHEN'S {\kf94}THAT? {\kf1}250
+Dialogue: 0,0:00:08.59,0:00:10.69,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf74},000 {\kf56}DOLLARS {\kf34}RIGHT {\kf46}THERE?
+Dialogue: 0,0:00:10.79,0:00:11.21,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}THIS {\kf10}IS {\kf10}GOING {\kf8}TO
+Dialogue: 0,0:00:11.21,0:00:12.13,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}BE {\kf60}INTERESTING. {\kf1}I {\kf14}DON'T
+Dialogue: 0,0:00:12.13,0:00:12.67,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}KNOW {\kf16}ANY {\kf16}OF {\kf6}THESE
+Dialogue: 0,0:00:12.67,0:00:13.47,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf44}PEOPLE. {\kf6}THEY'RE {\kf12}NOT {\kf18}MY
+Dialogue: 0,0:00:13.47,0:00:14.67,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf48}FRIENDS. {\kf22}THEY'RE {\kf22}JUST {\kf28}RANDOM
+Dialogue: 0,0:00:14.67,0:00:15.77,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf70}SHOPPERS. {\kf16}AND {\kf16}I'M {\kf8}SURE
+Dialogue: 0,0:00:15.77,0:00:16.25,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}THEY {\kf10}HAVE {\kf10}A {\kf12}LOT
+Dialogue: 0,0:00:16.25,0:00:17.31,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}OF {\kf62}QUESTIONS. {\kf26}LET'S {\kf12}GO
+Dialogue: 0,0:00:17.31,0:00:17.99,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}TALK {\kf12}TO {\kf10}THEM. {\kf20}DO
+Dialogue: 0,0:00:17.99,0:00:18.71,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}YOU {\kf24}KNOW {\kf30}THAT {\kf18}YOU'RE
+Dialogue: 0,0:00:18.71,0:00:19.35,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}IN {\kf12}A {\kf28}MR. {\kf16}BEAST
+Dialogue: 0,0:00:19.35,0:00:21.01,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}VIDEO {\kf24}RIGHT {\kf102}NOW? {\kf16}MR.
+Dialogue: 0,0:00:21.15,0:00:22.47,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf82}WET. {\kf14}HOW {\kf16}LONG {\kf20}ARE
+Dialogue: 0,0:00:22.47,0:00:23.03,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}YOU {\kf20}GUYS {\kf18}WILLING {\kf14}TO
+Dialogue: 0,0:00:23.03,0:00:23.49,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}STAY {\kf16}HERE {\kf10}TO {\kf8}WIN
+Dialogue: 0,0:00:23.49,0:00:23.95,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}A {\kf14}QUARTER {\kf16}OF {\kf1}A
+Dialogue: 0,0:00:23.95,0:00:24.87,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}BILLION {\kf24}DOLLARS? {\kf30}SO {\kf18}I'M
+Dialogue: 0,0:00:24.87,0:00:25.91,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}THE {\kf22}LAST {\kf58}ONE. {\kf16}INTO
+Dialogue: 0,0:00:25.91,0:00:26.77,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}THE {\kf22}YEAR. {\kf22}AS {\kf22}LONG
+Dialogue: 0,0:00:26.77,0:00:27.55,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}AS {\kf8}IT {\kf52}TAKES, {\kf2}WHO
+Dialogue: 0,0:00:27.55,0:00:28.79,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}IS {\kf34}MR. {\kf50}BEAST? {\kf18}YOU
+Dialogue: 0,0:00:28.79,0:00:30.01,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}GRADUATED {\kf52}COLLEGE, {\kf18}YOU {\kf18}HAVE
+Dialogue: 0,0:00:30.01,0:00:31.11,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}NO {\kf50}JOB. {\kf16}NO {\kf24}JOB.
+Dialogue: 0,0:00:31.83,0:00:32.95,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}HE'S {\kf38}DEADLY. {\kf16}BUT {\kf26}OTHERS
+Dialogue: 0,0:00:32.95,0:00:34.03,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}IN {\kf12}THE {\kf32}STORE {\kf44}DO
+Dialogue: 0,0:00:34.03,0:00:34.87,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}HAVE {\kf36}JOB. {\kf18}IF {\kf4}I
+Dialogue: 0,0:00:34.87,0:00:35.43,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}DON'T {\kf20}LEAVE {\kf8}AND {\kf10}GO
+Dialogue: 0,0:00:35.43,0:00:36.01,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}BACK {\kf12}TO {\kf12}THE {\kf18}JOB,
+Dialogue: 0,0:00:36.11,0:00:36.69,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf2}I {\kf20}HAVE {\kf14}NO {\kf22}JOB
+Dialogue: 0,0:00:36.69,0:00:38.21,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}AFTER {\kf92}THIS. {\kf20}AND {\kf12}I
+Dialogue: 0,0:00:38.21,0:00:39.13,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}MADE {\kf16}MY {\kf34}CHOICE {\kf22}BECAUSE
+Dialogue: 0,0:00:39.13,0:00:40.11,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}I'M {\kf12}STILL {\kf58}HERE. {\kf12}I'M
+Dialogue: 0,0:00:40.11,0:00:41.31,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}A {\kf60}MANAGER. {\kf32}I'LL {\kf2}TALK
+Dialogue: 0,0:00:41.31,0:00:41.89,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}TO {\kf50}YOU {\kf1}ABOUT {\kf2}THAT.
+Dialogue: 0,0:00:41.89,0:00:42.41,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}I'LL {\kf10}TALK {\kf18}TO {\kf10}YOU
+Dialogue: 0,0:00:42.41,0:00:43.19,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}ABOUT {\kf36}THAT. {\kf1}I {\kf8}DON'T
+Dialogue: 0,0:00:43.19,0:00:44.13,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}HAVE {\kf4}A {\kf38}STUDY {\kf20}THERE.
+Dialogue: 0,0:00:44.13,0:00:44.77,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}ARE {\kf10}YOU {\kf16}GOING {\kf4}TO
+Dialogue: 0,0:00:44.77,0:00:45.19,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}GIVE {\kf20}HER {\kf6}A
