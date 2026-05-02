@@ -261,22 +261,26 @@ async def auto_auth_start():
 
 @app.get("/api/automation/auth/callback")
 async def auto_auth_callback(code: str = "", error: str = "", state: str = ""):
-    if error or not code:
-        # Redirect to frontend with error
-        domain = os.environ.get("REPLIT_DOMAINS", "").split(",")[0].strip()
-        base = f"https://{domain}" if domain else "http://localhost:80"
-        return RedirectResponse(f"{base}/?auth_error={error or 'no_code'}")
-
-    from auto_uploader import exchange_code
-    result = exchange_code(code)
-
     domain = os.environ.get("REPLIT_DOMAINS", "").split(",")[0].strip()
     base   = f"https://{domain}" if domain else "http://localhost:80"
 
+    if error or not code:
+        print(f"[OAuth] Callback error: error={error!r} code_present={bool(code)}")
+        return RedirectResponse(f"{base}/?auth_error={error or 'no_code'}", status_code=302)
+
+    print(f"[OAuth] Exchanging code (len={len(code)})...")
+    from auto_uploader import exchange_code
+    result = exchange_code(code)
+    print(f"[OAuth] Exchange result: {result}")
+
     if result.get("ok"):
         ch = result.get("channel_name", "")
-        return RedirectResponse(f"{base}/?auth_ok=1&channel={ch}")
-    return RedirectResponse(f"{base}/?auth_error={result.get('error','unknown')}")
+        print(f"[OAuth] Connected! Channel: {ch}")
+        return RedirectResponse(f"{base}/?auth_ok=1&channel={ch}", status_code=302)
+
+    err = result.get("error", "unknown")
+    print(f"[OAuth] Exchange failed: {err}")
+    return RedirectResponse(f"{base}/?auth_error={err}", status_code=302)
 
 
 @app.post("/api/automation/auth/revoke")

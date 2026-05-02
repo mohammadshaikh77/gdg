@@ -70,6 +70,14 @@ const card: React.CSSProperties = {
 export default function App() {
   const [mainTab, setMainTab] = useState<"shorts" | "documentary" | "auto">("shorts");
 
+  // Handle OAuth redirect back from Google — switch to Auto tab so AutoMode can pick up params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth_ok") || params.get("auth_error")) {
+      setMainTab("auto");
+    }
+  }, []);
+
   return (
     <div style={{ minHeight: "100vh", color: "#f9fafb", background: "radial-gradient(ellipse at top, #1a0533 0%, #0a0a0f 60%)" }}>
       <Header mainTab={mainTab} setMainTab={setMainTab} />
