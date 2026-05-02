@@ -1,0 +1,26 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "8xJPDXoAVvvDAiubOK3lb"
+uri = "file://python-backend/output/881e6bfe/clip_0.mp4"
+type = "video"
+title = "Clip 1 — 30s · \"But for sure, on that side of that ring...\""
+
+[[outputs]]
+id = "-DiBdXvmfn1rYoUmoaOM5"
+uri = "file://python-backend/output/881e6bfe/clip_1.mp4"
+type = "video"
+title = "Clip 2 — 29s · \"But the truth of the matter is, it's a very small number...\""
+
+[[outputs]]
+id = "0zWFxZVF8JtH6504w6oyE"
+uri = "file://python-backend/output/881e6bfe/clip_2.mp4"
+type = "video"
+title = "Clip 3 — 30s · \"And he wants to get in there and show speed...\""
+
+[[outputs]]
+id = "uN3sZMbZodoBNo93HR-Of"
+uri = "file://python-backend/output/881e6bfe/clip_3.mp4"
+type = "video"
+title = "Clip 4 — 28s · \"Every, every part of my body is sore, man.\""
