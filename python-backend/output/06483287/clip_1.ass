@@ -1,0 +1,57 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.51,0:00:02.09,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf112}OKAY, {\kf36}NOW, {\kf10}WHAT {\kf1}WILL
+Dialogue: 0,0:00:02.09,0:00:03.67,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}WE {\kf24}DO {\kf132}HERE? {\kf2}HERE,
+Dialogue: 0,0:00:03.75,0:00:04.79,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf2}WE'LL {\kf28}BUILD {\kf64}IT, {\kf10}AND
+Dialogue: 0,0:00:04.79,0:00:05.39,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}WE'LL {\kf12}BUILD {\kf30}IT. {\kf1}NOW,
+Dialogue: 0,0:00:05.39,0:00:06.51,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}WE'LL {\kf18}LOOK {\kf94}AT {\kf1}THE
+Dialogue: 0,0:00:06.51,0:00:08.41,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf60}OPTION, {\kf44}BUILD {\kf38}THIS {\kf48}DESIGN.
+Dialogue: 0,0:00:08.79,0:00:09.77,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}I'LL {\kf44}CLICK {\kf34}HERE, {\kf20}AND
+Dialogue: 0,0:00:09.77,0:00:10.53,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}AS {\kf40}I'LL {\kf28}CLICK {\kf1}HERE,
+Dialogue: 0,0:00:10.95,0:00:12.67,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}BUILD {\kf24}THIS {\kf86}DESIGN. {\kf52}I'LL
+Dialogue: 0,0:00:12.67,0:00:13.29,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}BASICALLY {\kf40}MAKE {\kf1}A {\kf22}FULLY
+Dialogue: 0,0:00:13.29,0:00:15.19,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf50}FUNCTIONAL {\kf68}APP, {\kf44}WHICH {\kf28}IS
+Dialogue: 0,0:00:15.19,0:00:16.51,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}STILL {\kf76}AVAILABLE. {\kf32}NOW, {\kf6}HERE,
+Dialogue: 0,0:00:16.65,0:00:18.01,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}THE {\kf34}BEAUTY {\kf52}AGENT {\kf42}IS
+Dialogue: 0,0:00:18.01,0:00:18.55,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}THAT {\kf20}YOU {\kf1}CAN {\kf1}TAKE
+Dialogue: 0,0:00:18.55,0:00:19.73,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf52}A {\kf4}LOOK {\kf62}AT {\kf1}THE
+Dialogue: 0,0:00:19.73,0:00:20.69,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}PALETTE. {\kf38}HERE, {\kf20}I {\kf16}CAN
+Dialogue: 0,0:00:20.69,0:00:21.49,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}TAKE {\kf1}A {\kf1}LOOK {\kf64}AT
+Dialogue: 0,0:00:21.49,0:00:22.67,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}MY {\kf24}MAIN {\kf58}VERSION. {\kf36}ONE
+Dialogue: 0,0:00:22.67,0:00:24.33,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf46}TIME, {\kf1}MY {\kf38}MAIN {\kf82}VERSION
+Dialogue: 0,0:00:24.33,0:00:25.81,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf118}WORKS. {\kf22}SO, {\kf8}WHAT {\kf1}CAN
+Dialogue: 0,0:00:25.81,0:00:27.03,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}I {\kf64}DO? {\kf18}THREE {\kf40}AND
+Dialogue: 0,0:00:27.03,0:00:28.39,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}ALL {\kf14}ITS {\kf94}VERSIONS, {\kf16}I
+Dialogue: 0,0:00:28.39,0:00:28.65,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}CAN {\kf1}TAKE {\kf1}A {\kf1}LOOK
+Dialogue: 0,0:00:28.65,0:00:29.29,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}AT {\kf38}THE {\kf26}PALETTE. {\kf1}AND
+Dialogue: 0,0:00:29.29,0:00:30.07,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}HERE, {\kf10}I {\kf2}CAN {\kf40}SAY
+Dialogue: 0,0:00:30.07,0:00:30.61,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}THAT {\kf32}THIS {\kf1}IS {\kf1}WHAT
+Dialogue: 0,0:00:30.61,0:00:31.17,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}I {\kf40}WANT {\kf1}TO {\kf1}DO.
+Dialogue: 0,0:00:31.87,0:00:32.89,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf52}LET'S {\kf20}SAY, {\kf1}THIS {\kf30}IS
+Dialogue: 0,0:00:32.89,0:00:33.97,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf44}A {\kf48}WORK, {\kf12}THIS {\kf4}IS
+Dialogue: 0,0:00:33.97,0:00:34.55,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf2}A {\kf56}WORK, {\kf1}THIS {\kf1}IS
+Dialogue: 0,0:00:34.55,0:00:34.97,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}A {\kf1}WORK. {\kf18}SO, {\kf24}WHAT
+Dialogue: 0,0:00:34.97,0:00:36.31,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}SHOULD {\kf22}I {\kf64}DO? {\kf48}I
+Dialogue: 0,0:00:36.31,0:00:36.93,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}CAN {\kf1}WORK {\kf26}3 {\kf36}TIMES
+Dialogue: 0,0:00:36.93,0:00:37.65,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}IN {\kf1}A {\kf1}DIFFERENT {\kf68}WAY.
+Dialogue: 0,0:00:38.97,0:00:39.85,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf48}I'LL {\kf14}ALSO {\kf26}ADD {\kf1}A
+Dialogue: 0,0:00:39.85,0:00:41.17,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}PALETTE {\kf62}AT {\kf16}A {\kf30}TIME.
+Dialogue: 0,0:00:41.25,0:00:41.71,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}SO, {\kf2}THIS {\kf30}IS {\kf1}HOW
+Dialogue: 0,0:00:41.71,0:00:42.17,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf38}WE'RE {\kf1}GOING {\kf1}TO {\kf8}SHOW
+Dialogue: 0,0:00:42.17,0:00:43.41,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}YOU {\kf38}ONE {\kf24}THING, {\kf62}THIS
+Dialogue: 0,0:00:43.41,0:00:44.81,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf66}MAIN {\kf32}VERSION {\kf6}IS {\kf36}READY.
+Dialogue: 0,0:00:45.07,0:00:45.17,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}NOW,

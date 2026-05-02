@@ -1,0 +1,62 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.60,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}TO {\kf28}SLEEP. {\kf20}IT'S {\kf18}ONLY
+Dialogue: 0,0:00:00.60,0:00:01.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}DAY {\kf24}ONE. {\kf14}IT {\kf48}ALLIANCES
+Dialogue: 0,0:00:01.74,0:00:03.06,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}ARE {\kf70}DEFORMING. {\kf16}ARE {\kf20}YOU
+Dialogue: 0,0:00:03.06,0:00:03.92,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}FOR {\kf24}IT {\kf10}IN {\kf18}AN
+Dialogue: 0,0:00:03.92,0:00:05.14,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf68}ALLIANCE? {\kf24}YES, {\kf10}YES. {\kf20}I'M
+Dialogue: 0,0:00:05.14,0:00:05.50,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}NOT {\kf14}GOING {\kf2}TO {\kf12}QUIT
+Dialogue: 0,0:00:05.50,0:00:06.38,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}ON {\kf40}YOU. {\kf16}DON'T {\kf12}QUIT
+Dialogue: 0,0:00:06.38,0:00:07.24,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}ON {\kf50}ME. {\kf10}AS {\kf16}LONG
+Dialogue: 0,0:00:07.24,0:00:07.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}AS {\kf10}WE'RE {\kf42}TEAM, {\kf2}WE
+Dialogue: 0,0:00:07.96,0:00:09.22,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}CAN {\kf22}DO {\kf52}ANYTHING. {\kf40}FORTRESSES
+Dialogue: 0,0:00:09.22,0:00:10.50,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}ARE {\kf28}BEING {\kf32}BUILT {\kf34}ALL
+Dialogue: 0,0:00:10.50,0:00:11.64,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}OVER {\kf24}THE {\kf64}STORE. {\kf4}THESE
+Dialogue: 0,0:00:11.64,0:00:12.54,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}GUYS {\kf30}BACK {\kf18}HERE, {\kf14}I'M
+Dialogue: 0,0:00:12.54,0:00:13.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}{\1c&H000000FF&}LITERALLY{\1c&HFFFFFF&} {\kf38}BUILT {\kf22}TO {\kf16}A
+Dialogue: 0,0:00:13.52,0:00:14.54,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf50}FOUR. {\kf8}THAT {\kf14}THEY'RE {\kf30}CALLING
+Dialogue: 0,0:00:14.54,0:00:15.54,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}FOR {\kf12}IT {\kf42}FREEZES {\kf22}BECAUSE
+Dialogue: 0,0:00:15.54,0:00:16.56,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}IT'S {\kf12}BY {\kf22}THE {\kf40}FREEZERS.
+Dialogue: 0,0:00:17.18,0:00:17.46,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}THIS {\kf8}IS {\kf10}GOING {\kf1}TO
+Dialogue: 0,0:00:17.46,0:00:18.28,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}BE {\kf22}OUR {\kf22}HIGH {\kf22}-TECH
+Dialogue: 0,0:00:18.28,0:00:19.66,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}SECURITY {\kf50}SYSTEM. {\kf28}ANYONE {\kf28}TRIES
+Dialogue: 0,0:00:19.66,0:00:20.66,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}TO {\kf46}INTRUDE {\kf14}AND {\kf14}HAVE
+Dialogue: 0,0:00:20.66,0:00:21.30,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}TO {\kf18}MOVE {\kf26}THIS {\kf14}AND
+Dialogue: 0,0:00:21.30,0:00:21.92,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}WAKE {\kf22}US {\kf26}UP. {\kf8}WE
+Dialogue: 0,0:00:21.92,0:00:22.80,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}GOT {\kf16}TO {\kf48}BE. {\kf12}WE
+Dialogue: 0,0:00:22.80,0:00:24.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}GOT {\kf24}OUR {\kf64}ALLIANCE. {\kf14}THAT
+Dialogue: 0,0:00:24.16,0:00:24.88,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}GROUP {\kf18}OVER {\kf14}THERE {\kf22}ALREADY
+Dialogue: 0,0:00:24.88,0:00:25.94,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}MISSED {\kf24}SCALING {\kf34}US {\kf22}UP.
+Dialogue: 0,0:00:26.06,0:00:26.86,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}IF {\kf18}YOU'RE {\kf24}WONDERING {\kf20}HOW
+Dialogue: 0,0:00:26.86,0:00:27.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}WE {\kf14}PULLED {\kf30}THIS {\kf32}OFF,
+Dialogue: 0,0:00:27.78,0:00:28.82,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf36}RIGHT {\kf22}AFTER {\kf24}I {\kf22}BOUGHT
+Dialogue: 0,0:00:28.82,0:00:30.02,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}THIS {\kf22}GROCERY {\kf72}STORE, {\kf2}I
+Dialogue: 0,0:00:30.02,0:00:31.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}ENACTED {\kf38}A {\kf30}50 {\kf30}%
+Dialogue: 0,0:00:31.32,0:00:32.76,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}OFF {\kf40}EVERYTHING {\kf56}SALE. {\kf14}HOW
+Dialogue: 0,0:00:32.76,0:00:33.62,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}IS {\kf30}EXPECTING {\kf26}US {\kf12}TO
+Dialogue: 0,0:00:33.62,0:00:34.26,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}JUST {\kf20}GET {\kf24}SOME, {\kf4}YOU
+Dialogue: 0,0:00:34.26,0:00:35.26,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf40}KNOW, {\kf20}50 {\kf20}% {\kf20}OFF
+Dialogue: 0,0:00:35.26,0:00:36.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf62}GROCERIES? {\kf28}WHICH {\kf34}OBVIOUSLY {\kf28}GOT
+Dialogue: 0,0:00:36.78,0:00:37.62,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf30}A {\kf20}LOT {\kf12}OF {\kf22}PEOPLE
+Dialogue: 0,0:00:37.62,0:00:38.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}TO {\kf12}SHOW {\kf48}UP. {\kf10}AND
+Dialogue: 0,0:00:38.52,0:00:39.28,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}BY {\kf14}THE {\kf20}TIME {\kf28}THE
+Dialogue: 0,0:00:39.28,0:00:40.10,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}FIRST {\kf22}NIGHT {\kf24}CAME {\kf14}IN
+Dialogue: 0,0:00:40.10,0:00:41.44,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}THE {\kf86}STORE, {\kf6}THE {\kf24}REALITY
+Dialogue: 0,0:00:41.44,0:00:42.42,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}OF {\kf24}LIVING {\kf26}HERE {\kf28}WAS
+Dialogue: 0,0:00:42.42,0:00:43.54,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf46}ALREADY {\kf30}STARTING {\kf22}TO {\kf14}SET
+Dialogue: 0,0:00:43.54,0:00:44.40,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf38}IN. {\kf4}WE {\kf18}GOT {\kf26}AN
+Dialogue: 0,0:00:44.40,0:00:45.12,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}IPHONE {\kf52}CHARGER.

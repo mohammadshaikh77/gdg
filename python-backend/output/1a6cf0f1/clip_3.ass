@@ -1,0 +1,58 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}% {\kf20}OFF {\kf62}GROCERIES? {\kf28}WHICH
+Dialogue: 0,0:00:01.16,0:00:02.28,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf34}OBVIOUSLY {\kf28}GOT {\kf30}A {\kf20}LOT
+Dialogue: 0,0:00:02.28,0:00:02.94,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}OF {\kf22}PEOPLE {\kf20}TO {\kf12}SHOW
+Dialogue: 0,0:00:02.94,0:00:03.80,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf48}UP. {\kf10}AND {\kf14}BY {\kf14}THE
+Dialogue: 0,0:00:03.80,0:00:04.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}TIME {\kf28}THE {\kf22}FIRST {\kf22}NIGHT
+Dialogue: 0,0:00:04.72,0:00:05.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}CAME {\kf14}IN {\kf18}THE {\kf50}STORE,
+Dialogue: 0,0:00:06.14,0:00:06.88,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}THE {\kf24}REALITY {\kf20}OF {\kf24}LIVING
+Dialogue: 0,0:00:06.88,0:00:08.18,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}HERE {\kf28}WAS {\kf46}ALREADY {\kf30}STARTING
+Dialogue: 0,0:00:08.18,0:00:08.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}TO {\kf14}SET {\kf38}IN. {\kf4}WE
+Dialogue: 0,0:00:08.96,0:00:10.12,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}GOT {\kf26}AN {\kf20}IPHONE {\kf52}CHARGER.
+Dialogue: 0,0:00:10.48,0:00:11.64,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf2}I {\kf20}GOT {\kf80}$10. {\kf14}I'M
+Dialogue: 0,0:00:11.64,0:00:12.34,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}ON {\kf32}FACETIME {\kf18}WITH {\kf10}MY
+Dialogue: 0,0:00:12.34,0:00:13.30,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}{\1c&H000000FF&}BEST{\1c&HFFFFFF&} {\kf42}FRIEND. {\kf24}YOU'RE {\kf10}AT
+Dialogue: 0,0:00:13.30,0:00:14.34,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf36}20 {\kf44}% {\kf8}AND {\kf16}WHEN
+Dialogue: 0,0:00:14.34,0:00:15.38,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}YOUR {\kf40}PHONE'S {\kf36}DEAD, {\kf14}IT'S
+Dialogue: 0,0:00:15.38,0:00:16.54,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf30}DEAD. {\kf38}THERE'S {\kf22}NO {\kf26}PHONE
+Dialogue: 0,0:00:16.54,0:00:17.44,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}CHARGES {\kf20}IN {\kf14}THIS {\kf24}GROCERY
+Dialogue: 0,0:00:17.44,0:00:18.86,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf80}STORE. {\kf14}YOU {\kf18}GOTTA {\kf30}BELIEVE.
+Dialogue: 0,0:00:19.22,0:00:20.44,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}THE {\kf40}CONTESTANTS {\kf26}WERE {\kf30}ALLOWED
+Dialogue: 0,0:00:20.44,0:00:21.70,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}TO {\kf28}USE {\kf44}ANYTHING {\kf42}THAT'S
+Dialogue: 0,0:00:21.70,0:00:22.76,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}INSIDE {\kf28}THIS {\kf26}GROCERY {\kf26}STORE.
+Dialogue: 0,0:00:22.78,0:00:23.40,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}YOU {\kf10}GUYS {\kf18}GOT {\kf22}SLEEPING
+Dialogue: 0,0:00:23.40,0:00:24.70,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf80}BAGS? {\kf12}IT {\kf16}WAS {\kf22}UP
+Dialogue: 0,0:00:24.70,0:00:25.36,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}TO {\kf38}THEM. {\kf4}IF {\kf12}THEY
+Dialogue: 0,0:00:25.36,0:00:26.44,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}WOULD {\kf18}SHARE {\kf30}THEIR {\kf36}RESOURCES,
+Dialogue: 0,0:00:26.78,0:00:27.56,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}OR {\kf16}KEEP {\kf28}THEM {\kf12}FOR
+Dialogue: 0,0:00:27.56,0:00:28.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf52}THEMSELVES. {\kf18}PEOPLE {\kf24}CAN {\kf22}COME
+Dialogue: 0,0:00:28.72,0:00:29.98,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}AND {\kf32}TAKE {\kf32}YOUR {\kf50}BELONGINGS.
+Dialogue: 0,0:00:30.62,0:00:31.30,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}IT'S {\kf28}WAR. {\kf28}ALL {\kf12}RIGHT,
+Dialogue: 0,0:00:31.46,0:00:32.62,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf74}EVERYBODY. {\kf6}I {\kf22}JUST {\kf14}WANT
+Dialogue: 0,0:00:32.62,0:00:33.40,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}TO {\kf22}WISH {\kf24}YOU {\kf18}ALL
+Dialogue: 0,0:00:33.40,0:00:34.62,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}A {\kf34}GOOD {\kf38}FIRST {\kf26}NIGHT
+Dialogue: 0,0:00:34.62,0:00:35.92,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}IN {\kf14}THE {\kf28}GROCERY {\kf70}STORE.
+Dialogue: 0,0:00:36.06,0:00:37.48,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}THERE'S {\kf36}OFFICIALLY {\kf58}33 {\kf24}OF
+Dialogue: 0,0:00:37.48,0:00:39.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}YOU {\kf94}REMAINING. {\kf22}GOOD {\kf40}LUCK.
+Dialogue: 0,0:00:39.44,0:00:40.28,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}I {\kf22}HOPE {\kf20}YOU {\kf24}SLEEP
+Dialogue: 0,0:00:40.28,0:00:41.12,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}WELL {\kf26}ON {\kf14}THE {\kf20}FIRST
+Dialogue: 0,0:00:41.12,0:00:42.08,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf44}NIGHT. {\kf28}I'VE {\kf4}{\1c&H000000FF&}NEVER{\1c&HFFFFFF&} {\kf20}SLEPT
+Dialogue: 0,0:00:42.08,0:00:42.68,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}IN {\kf6}A {\kf20}GROCERY {\kf22}STORE
+Dialogue: 0,0:00:42.68,0:00:43.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf80}BEFORE. {\kf1}IT {\kf28}SOUNDS. {\kf20}IN
+Dialogue: 0,0:00:43.96,0:00:45.04,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}THE {\kf22}FOLLOWING {\kf50}MONTHS, {\kf14}THAT
+Dialogue: 0,0:00:45.04,0:00:45.24,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}THESE
