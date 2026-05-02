@@ -89,7 +89,7 @@ def get_channel_latest(channel_input: str, max_videos: int = 5) -> list[dict]:
                 dur = e.get("duration") or 0
                 if dur < 60:      # skip existing Shorts / very short clips
                     continue
-                if dur > 900:     # skip videos >15 min (too slow for Whisper without GPU)
+                if dur > 3600:    # skip videos >1 hour
                     continue
                 videos.append({
                     "id":      e["id"],
@@ -149,10 +149,10 @@ def _clip_video(source_path: Path, job_dir: Path, video_title: str, jobs_dict: d
 
     t = threading.Thread(target=_run, daemon=True)
     t.start()
-    t.join(timeout=600)  # 10-minute hard timeout
+    t.join(timeout=5400)  # 90-minute hard timeout for long videos
 
     if t.is_alive():
-        _log("Clipping timed out after 10 minutes — skipping.")
+        _log("Clipping timed out after 90 minutes — skipping.")
         return []
     if exc_holder:
         _log(f"Clipping error: {exc_holder[0]}")
