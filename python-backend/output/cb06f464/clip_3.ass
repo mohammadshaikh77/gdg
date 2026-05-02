@@ -1,0 +1,37 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.06,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf56}SPEED, {\kf20}DREAMT {\kf8}OF {\kf22}BEING
+Dialogue: 0,0:00:01.06,0:00:02.66,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}A {\kf42}WW {\kf64}WRESTLER {\kf26}AS
+Dialogue: 0,0:00:02.66,0:00:04.26,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}A {\kf52}CHILD. {\kf56}BUT {\kf32}TODAY
+Dialogue: 0,0:00:04.26,0:00:05.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}IS {\kf20}NO {\kf100}DREAM. {\kf4}COULD
+Dialogue: 0,0:00:05.78,0:00:06.68,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}IT {\kf18}TURN {\kf26}INTO {\kf24}A
+Dialogue: 0,0:00:06.68,0:00:08.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf112}NIGHTMARE? {\kf38}BAD. {\kf14}WE'LL {\kf20}BE
+Dialogue: 0,0:00:08.52,0:00:09.38,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}UP {\kf16}TO {\kf12}THE {\kf42}VIPER.
+Dialogue: 0,0:00:09.72,0:00:10.36,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}DO {\kf4}YOU {\kf18}REMEMBER {\kf34}EVERYTHING
+Dialogue: 0,0:00:10.36,0:00:11.88,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}FROM {\kf76}YESTERDAY? {\kf42}YES, {\kf14}I
+Dialogue: 0,0:00:11.88,0:00:12.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf44}DO, {\kf22}MAN. {\kf28}HOW'S {\kf14}YOUR
+Dialogue: 0,0:00:12.96,0:00:14.70,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}BODY {\kf92}FEELING? {\kf24}EVERY, {\kf32}EVERY
+Dialogue: 0,0:00:14.70,0:00:15.42,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}PART {\kf12}OF {\kf14}MY {\kf24}BODY
+Dialogue: 0,0:00:15.42,0:00:16.56,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf26}IS {\kf32}HIS {\kf56}SORE, {\kf1}MAN.
+Dialogue: 0,0:00:16.78,0:00:17.68,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}ARE {\kf1}YOU {\kf24}ENJOYING {\kf44}IT?
+Dialogue: 0,0:00:18.49,0:00:19.65,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf72}YES. {\kf10}I {\kf14}ONLY {\kf20}ENJOYED
+Dialogue: 0,0:00:19.65,0:00:20.69,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf44}IT, {\kf32}THOUGH. {\kf18}YOU {\kf10}SAY
+Dialogue: 0,0:00:20.69,0:00:21.79,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf16}YOU'RE {\kf36}READY, {\kf34}RIGHT? {\kf24}I'M
+Dialogue: 0,0:00:21.79,0:00:23.01,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}BORN {\kf74}READY. {\kf14}ARE {\kf20}YOU
+Dialogue: 0,0:00:23.01,0:00:25.40,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf40}APEX {\kf46}PREDATOR {\kf129}READY? {\kf24}ARE
+Dialogue: 0,0:00:25.40,0:00:26.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}YOU {\kf36}RANDY {\kf48}ORTON {\kf26}READY?
+Dialogue: 0,0:00:27.76,0:00:28.06,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf30}WHAT?

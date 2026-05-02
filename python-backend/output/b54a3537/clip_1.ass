@@ -1,0 +1,39 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}WHAT {\kf12}ARE {\kf2}YOU {\kf26}DOING?
+Dialogue: 0,0:00:00.66,0:00:01.20,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}ARE {\kf2}YOU {\kf16}GONNA {\kf22}DROP
+Dialogue: 0,0:00:01.20,0:00:03.62,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf66}IT? {\kf28}AH, {\kf6}AH, {\kf28}NO,
+Dialogue: 0,0:00:03.62,0:00:04.36,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}NO, {\kf20}NO, {\kf16}NO, {\kf2}NO,
+Dialogue: 0,0:00:04.36,0:00:05.50,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf64}NO. {\kf12}NO, {\kf38}NO, {\kf1}NO,
+Dialogue: 0,0:00:05.50,0:00:06.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf46}NO, {\kf1}NO, {\kf36}NO, {\kf1}NO,
+Dialogue: 0,0:00:06.32,0:00:06.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}NO, {\kf12}NO, {\kf4}NO, {\kf4}NO,
+Dialogue: 0,0:00:06.72,0:00:06.92,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}NO, {\kf12}NO, {\kf1}NO, {\kf8}NO,
+Dialogue: 0,0:00:06.92,0:00:08.18,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}NO. {\kf1}EASY {\kf42}WORK. {\kf36}YOU'RE
+Dialogue: 0,0:00:08.18,0:00:09.18,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}SHOWING {\kf48}OFF. {\kf16}SO {\kf18}MY
+Dialogue: 0,0:00:09.18,0:00:10.20,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}GET {\kf20}THE {\kf24}FAIR {\kf38}MEDIC.
+Dialogue: 0,0:00:10.40,0:00:11.06,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}COME {\kf14}HERE, {\kf28}COME {\kf8}HERE.
+Dialogue: 0,0:00:11.14,0:00:12.02,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}YOU {\kf26}CAN'T {\kf22}DO {\kf28}FOUR,
+Dialogue: 0,0:00:12.18,0:00:12.96,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf22}MAN. {\kf12}HOW {\kf12}MANY {\kf18}PLATES
+Dialogue: 0,0:00:12.96,0:00:13.70,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}DO {\kf8}YOU {\kf6}WANT? {\kf36}OH,
+Dialogue: 0,0:00:13.70,0:00:15.82,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf48}FOUR. {\kf32}FOUR. {\kf8}FOUR. {\kf16}GUYS,
+Dialogue: 0,0:00:15.94,0:00:16.38,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf2}WE'RE {\kf18}GOOD. {\kf1}I {\kf14}KNOW
+Dialogue: 0,0:00:16.38,0:00:18.10,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}MOUTH {\kf12}TO {\kf24}MOUTH. {\kf30}OH,
+Dialogue: 0,0:00:18.18,0:00:19.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf30}NOT {\kf24}FOUR. {\kf38}A {\kf26}.O.
+Dialogue: 0,0:00:19.80,0:00:23.11,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}COME {\kf22}ON {\kf60}NOW. {\kf52}OH.
+Dialogue: 0,0:00:23.73,0:00:26.86,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}OH. {\kf28}FOUR. {\kf52}OH, {\kf62}MAN.
+Dialogue: 0,0:00:27.94,0:00:29.60,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf52}WHAT'S {\kf52}UP, {\kf1}MAN? {\kf52}WHAT'S
+Dialogue: 0,0:00:29.60,0:00:29.65,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}UP, {\kf1}MAN? {\kf1}COME {\kf1}ON,

@@ -1,0 +1,21 @@
+Fix the viral clip scoring algorithm in my ClipForge app. The current problem is that the app is cutting random parts of the video with no hook, no strong ending, and no emotional moment. It needs to find genuinely viral moments instead.
+THE CORE PROBLEM TO FIX:
+The scorer is currently just picking segments by time position or basic word count. Replace the entire scoring logic with a proper viral moment detector.
+NEW SCORING SYSTEM:
+Score every possible 40-58 second window sliding every 5 seconds across the full transcript. Each window must be scored on 5 signals:
+Signal 1 — Hook Score, weight 0.30: Does the window START in the first 8 seconds with any of these phrases: "nobody knows", "most people don't", "the truth is", "here's why", "this changed everything", "you won't believe", "turns out", "plot twist", "let me tell you", "wait for it", "the secret", "they don't want you to know", "i can't believe", "exposed", "revealed". Also give high hook score if the first sentence is a question. A window with no hook at the start gets 0 for this signal.
+Signal 2 — Energy Word Density, weight 0.25: Count how many of these words appear per total words in the window: crazy, insane, unbelievable, shocking, secret, never, always, actually, biggest, worst, best, finally, suddenly, nobody, truth, lie, exposed, wrong, dangerous, illegal, banned, hidden, real, fake, scam, arrested, died, killed, lost, won, destroyed, changed, ruined, saved. Normalize to 0-1.
+Signal 3 — Story Peak, weight 0.20: Does the window contain dramatic turning point phrases like "and then", "suddenly", "but then", "out of nowhere", "that's when", "everything changed", "i realized", "i discovered", "turns out", "plot twist", "the twist". More matches = higher score.
+Signal 4 — Strong Ending, weight 0.15: Does the window END in the last 8 seconds with a satisfying conclusion phrase like "and that's why", "moral of the story", "what i learned", "this is why", "changed my life", "to this day", "in the end", "and it worked", "never forget". A clip that ends mid-sentence or mid-thought gets 0 for this signal.
+Signal 5 — Speech Pace, weight 0.10: Windows where the speaker says 2.5 to 4.0 words per second score 1.0. Outside that range score lower. Very fast or very slow speech scores near 0.
+PENALTY: If more than 15% of words in the window are filler words like "um", "uh", "like", "you know", "basically", "i mean", "kind of", "sort of" then multiply the entire score by 0.5 as a heavy filler penalty.
+CLIP SELECTION:
+Sort all windows by score descending. Use greedy selection — pick the highest scoring window, then skip any window that overlaps the selected one by more than 30%, repeat until 3 clips are selected. Never pick two clips that are basically the same moment.
+HOOK EXTRACTION:
+For each selected clip, scan all sentences in that window and find the single most hook-worthy sentence based on hook phrase matches and energy word count. Save this as the clip's hook_sentence field. This will be displayed in the UI under each clip as the suggested opening line.
+FALLBACK:
+If the transcript is empty or Whisper failed, do NOT cut equal segments. Instead use ffmpeg silencedetect to find the 3 longest continuous speech segments and use those as clip boundaries. This at least guarantees the clips contain actual speech.
+SCORING REPORT:
+After selecting clips, print a debug report to console for each clip showing: time range, final score as percentage, which signals fired and why, and the hook sentence. This helps debugging future issues.
+UI CHANGE:
+Under each clip card in the results, add a small grey text line showing the score percentage and the reason it was selected, for example "Score: 73% — strong hook + 4 energy words + story peak". This helps the user understand why that clip was chosen.

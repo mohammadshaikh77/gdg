@@ -48,3 +48,27 @@ id = "1xMje7n6H5sYjmHEIDH3v"
 uri = "file://python-backend/output/0b209662/clip_3.mp4"
 type = "video"
 title = "Clip 4 — 28s · \"Speed has once again not shied away...\""
+
+[[outputs]]
+id = "oiI_Wh3JKg-UCDXMNJMnf"
+uri = "file://python-backend/output/cb06f464/clip_0.mp4"
+type = "video"
+title = "Clip 1 — 30s · \"But for sure, on that side of that ring...\""
+
+[[outputs]]
+id = "Ocf-nYgZNaEDqbGO6_NAD"
+uri = "file://python-backend/output/cb06f464/clip_1.mp4"
+type = "video"
+title = "Clip 2 — 28s · \"But the truth of the matter is...\""
+
+[[outputs]]
+id = "drkpAkFRYQVLVV9y74pZF"
+uri = "file://python-backend/output/cb06f464/clip_2.mp4"
+type = "video"
+title = "Clip 3 — 30s · \"And he wants to get in there and show speed...\""
+
+[[outputs]]
+id = "jBcWXYQKMAZtu9E1IrFgg"
+uri = "file://python-backend/output/cb06f464/clip_3.mp4"
+type = "video"
+title = "Clip 4 — 28s · \"Every, every part of my body is sore, man.\""

@@ -104,11 +104,21 @@ def build_ass_captions(
             adj_end = adj_start + 0.5
 
         parts = []
-        for w in chunk:
-            dur_cs = max(1, int(round((w["end"] - w["start"]) * 100)))
+        for i, w in enumerate(chunk):
             clean = w["word"].strip().upper()
             if not clean:
                 continue
+
+            # Each word's kf duration stretches from THIS word's start to the
+            # NEXT word's start (covering the gap/pause between words).
+            # For the last word, use its own end time.
+            # This makes the highlight wait for the real lip-sync moment.
+            if i < len(chunk) - 1:
+                gap_covered = chunk[i + 1]["start"] - w["start"]
+            else:
+                gap_covered = w["end"] - w["start"]
+            dur_cs = max(1, int(round(gap_covered * 100)))
+
             is_energy = re.sub(r"[^\w]", "", clean).lower() in ENERGY_WORDS
             if is_energy:
                 parts.append(
