@@ -1,0 +1,40 @@
+[Script Info]
+ScriptType: v4.00+
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+PlayResX: 1080
+PlayResY: 1920
+Video Aspect Ratio: 0.5625
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Impact,88,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Highlight,Impact,88,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+Style: Energy,Impact,88,&H000000FF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,10,10,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.74,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}YOU'RE {\kf1}NOT {\kf36}GOING {\kf6}TO
+Dialogue: 0,0:00:00.74,0:00:03.65,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}CUT {\kf34}THAT. {\kf38}YOU {\kf14}DON'T
+Dialogue: 0,0:00:03.65,0:00:04.73,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}WANT {\kf10}TO {\kf48}CUT {\kf30}THAT.
+Dialogue: 0,0:00:04.73,0:00:07.67,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf28}OH. {\kf28}THEY {\kf26}HAVE {\kf34}A
+Dialogue: 0,0:00:07.67,0:00:09.79,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf14}COAT. {\kf40}HA, {\kf40}HA, {\kf1}HA.
+Dialogue: 0,0:00:11.30,0:00:12.78,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf40}TRAINING {\kf28}IS {\kf28}TOUGH. {\kf1}YOU
+Dialogue: 0,0:00:12.78,0:00:13.46,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf1}KNOW, {\kf20}THERE {\kf14}ARE {\kf32}MILLIONS
+Dialogue: 0,0:00:13.46,0:00:14.44,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}OF {\kf24}PEOPLE {\kf24}OUT {\kf32}THERE
+Dialogue: 0,0:00:14.44,0:00:15.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf32}WHO {\kf22}THINK {\kf16}THEY {\kf18}CAN
+Dialogue: 0,0:00:15.32,0:00:15.80,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}DO {\kf10}IT. {\kf1}WE {\kf16}DO.
+Dialogue: 0,0:00:15.90,0:00:16.38,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf6}BUT {\kf16}THE {\kf18}{\1c&H000000FF&}TRUTH{\1c&HFFFFFF&} {\kf8}OF
+Dialogue: 0,0:00:16.38,0:00:17.04,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}THE {\kf6}MATTER {\kf26}IS, {\kf6}IT'S
+Dialogue: 0,0:00:17.04,0:00:18.00,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}A {\kf26}VERY {\kf30}SMALL {\kf28}NUMBER
+Dialogue: 0,0:00:18.00,0:00:18.64,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf8}OF {\kf18}PEOPLE {\kf18}CAN {\kf20}DO
+Dialogue: 0,0:00:18.64,0:00:19.58,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}WHAT {\kf8}WE {\kf32}DO. {\kf20}LOOK,
+Dialogue: 0,0:00:19.58,0:00:20.52,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}THE {\kf36}****. {\kf10}WHAT {\kf16}AM
+Dialogue: 0,0:00:20.52,0:00:21.84,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}I {\kf20}DOING? {\kf18}WHAT {\kf14}AM
+Dialogue: 0,0:00:21.84,0:00:23.32,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf12}I {\kf22}DOING, {\kf1}MAN? {\kf18}YEAH,
+Dialogue: 0,0:00:23.38,0:00:24.42,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf4}WE {\kf12}GO {\kf12}TO {\kf76}BUMPING.
+Dialogue: 0,0:00:24.68,0:00:25.46,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf24}THE {\kf20}REAL {\kf22}TERM {\kf12}IS
+Dialogue: 0,0:00:25.46,0:00:25.98,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf10}NOT {\kf10}ONLY {\kf22}JUST {\kf10}A
+Dialogue: 0,0:00:25.98,0:00:26.72,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf30}GRATEFUL, {\kf22}IS {\kf16}IT {\kf6}THE
+Dialogue: 0,0:00:26.72,0:00:27.38,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf18}BREAK {\kf12}-UP {\kf18}FALL {\kf18}WE
+Dialogue: 0,0:00:27.38,0:00:28.16,Default,,0,0,0,,{\an2\fscx110\fscy110\t(0,100,\fscx100\fscy100)}{\kf20}CALL {\kf14}IT {\kf44}BUMPS?

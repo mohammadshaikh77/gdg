@@ -454,50 +454,51 @@ def process_clip(
     if not ok or not raw.exists():
         return None
 
-    # 2. Visual effects (crop + scale + zoompan + vignette + color boost)
+    # 2. Visual effects (crop + scale + punch-zoom + vignette + color boost)
     effects = job_dir / f"{clip_name}_effects.mp4"
     if not apply_visual_effects(raw, effects):
-        effects = raw  # survive gracefully
+        effects = raw
 
-    # 3. Speed ramp
-    ramped = job_dir / f"{clip_name}_ramped.mp4"
-    ramped_path, speed_map = apply_speed_ramp(effects, ramped, duration)
-
-    # Actual duration after ramp
-    working_duration = get_video_info(ramped_path).get("duration", duration)
-
-    # 4. ASS karaoke captions
+    # 3. ASS karaoke captions — burn BEFORE speed ramp so they stay in sync.
+    #    The speed ramp compresses both audio and the burned-in captions together,
+    #    guaranteeing the text always matches what is being said.
     clip_words = [
         w for w in all_words
         if w["start"] >= start - 0.3 and w["end"] <= end + 0.3
     ]
     ass_path = job_dir / f"{clip_name}.ass"
-    has_captions = False
+    captioned = job_dir / f"{clip_name}_cap.mp4"
     if clip_words:
         has_captions = create_ass_file(
             clip_words,
             ass_path,
             time_offset=start,
-            speed_map=speed_map,
+            speed_map=[],   # no speed map needed — ramp comes AFTER
         )
-
-    # 5. Burn captions
-    captioned = job_dir / f"{clip_name}_cap.mp4"
-    if has_captions and ass_path.exists():
-        if not burn_ass_captions(ramped_path, ass_path, captioned):
-            captioned = ramped_path
+        if has_captions and ass_path.exists():
+            if not burn_ass_captions(effects, ass_path, captioned):
+                captioned = effects
+        else:
+            captioned = effects
     else:
-        captioned = ramped_path
+        captioned = effects
 
-    # 6. Mix background music (no-op if music/ is empty)
+    # 4. Speed ramp — applied to the already-captioned clip.
+    #    Captions are now pixels, so they get sped up with the video.
+    ramped = job_dir / f"{clip_name}_ramped.mp4"
+    ramped_path, _ = apply_speed_ramp(captioned, ramped, duration)
+
+    working_duration = get_video_info(ramped_path).get("duration", duration)
+
+    # 5. Mix background music (no-op if music/ is empty)
     music_out = job_dir / f"{clip_name}.mp4"
-    if not mix_music(captioned, music_out, working_duration):
-        shutil.copy(str(captioned), str(music_out))
+    if not mix_music(ramped_path, music_out, working_duration):
+        shutil.copy(str(ramped_path), str(music_out))
 
     # Cleanup intermediates
-    for tmp in [raw, effects, ramped, captioned]:
+    for tmp in [raw, effects, captioned, ramped]:
         try:
-            if tmp.exists() and tmp != music_out and tmp != captioned:
+            if tmp.exists() and tmp != music_out:
                 tmp.unlink()
         except Exception:
             pass

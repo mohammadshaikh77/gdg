@@ -24,3 +24,27 @@ id = "uN3sZMbZodoBNo93HR-Of"
 uri = "file://python-backend/output/881e6bfe/clip_3.mp4"
 type = "video"
 title = "Clip 4 — 28s · \"Every, every part of my body is sore, man.\""
+
+[[outputs]]
+id = "zXOlslyMDLr3SM2uyqJa7"
+uri = "file://python-backend/output/0b209662/clip_0.mp4"
+type = "video"
+title = "Clip 1 — 30s · \"But for sure, on that side of that ring...\""
+
+[[outputs]]
+id = "QQ2_d8w4CgyNxRQkS0kq4"
+uri = "file://python-backend/output/0b209662/clip_1.mp4"
+type = "video"
+title = "Clip 2 — 28s · \"But the truth of the matter is, it's a very small number...\""
+
+[[outputs]]
+id = "41dz2cR_NsYRrvoOjcpPl"
+uri = "file://python-backend/output/0b209662/clip_2.mp4"
+type = "video"
+title = "Clip 3 — 30s · \"Every, every part of my body is sore, man.\""
+
+[[outputs]]
+id = "1xMje7n6H5sYjmHEIDH3v"
+uri = "file://python-backend/output/0b209662/clip_3.mp4"
+type = "video"
+title = "Clip 4 — 28s · \"Speed has once again not shied away...\""
