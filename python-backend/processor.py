@@ -587,10 +587,15 @@ def process_video(job_id: str, source_type: str, source: str, jobs: Dict):
                    message="Analysing transcript for viral moments...",
                    progress=52)
 
-        viral_moments = detect_viral_moments(all_segments, num_clips=4)
+        viral_moments = detect_viral_moments(
+            all_segments,
+            all_words=all_words,
+            num_clips=4,
+            video_path=str(video_path),
+        )
         if not viral_moments:
             update_job(jobs, job_id, status="error",
-                       error="No suitable 30-second segments found. "
+                       error="No suitable segments found. "
                              "Try a longer or more spoken video.")
             return
 
@@ -604,7 +609,11 @@ def process_video(job_id: str, source_type: str, source: str, jobs: Dict):
         clips = []
         total = len(viral_moments)
 
-        for i, (start, end, score, text) in enumerate(viral_moments):
+        for i, moment in enumerate(viral_moments):
+            start, end, score, text = moment[0], moment[1], moment[2], moment[3]
+            hook_sentence = moment[4] if len(moment) > 4 else ""
+            score_reason  = moment[5] if len(moment) > 5 else ""
+
             base_prog = 58 + int((i / total) * 36)
             update_job(jobs, job_id,
                        status="clipping",
@@ -626,11 +635,16 @@ def process_video(job_id: str, source_type: str, source: str, jobs: Dict):
             # Metadata via NLTK
             title, hook, description = generate_metadata(text, i)
 
+            # Use the extracted hook sentence if NLTK hook is generic
+            display_hook = hook_sentence if hook_sentence else hook
+
             clips.append({
                 "id": clip_name,
                 "title": title,
-                "hook": hook,
+                "hook": display_hook,
                 "description": description,
+                "score_pct": int(score * 100),
+                "score_reason": score_reason,
                 "start": round(start, 1),
                 "end": round(end, 1),
                 "duration": round(end - start, 1),

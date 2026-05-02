@@ -16,6 +16,8 @@ type Clip = {
   title: string;
   hook: string;
   description: string;
+  score_pct: number;
+  score_reason: string;
   start: number;
   end: number;
   duration: number;
@@ -415,7 +417,12 @@ function ClipCard({ clip, jobId, index }: { clip: Clip; jobId: string; index: nu
       <div style={{ padding: 20 }}>
         <h3 style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.4, marginBottom: 6, color: "#fff" }}>{clip.title}</h3>
         <p style={{ color: "#c084fc", fontSize: 12, marginBottom: 8, fontStyle: "italic" }}>"{clip.hook}"</p>
-        <p style={{ color: "#6b7280", fontSize: 12, lineHeight: 1.5, marginBottom: 16, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{clip.description}</p>
+        <p style={{ color: "#6b7280", fontSize: 12, lineHeight: 1.5, marginBottom: 10, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{clip.description}</p>
+        {clip.score_reason && (
+          <p style={{ color: "#4b5563", fontSize: 11, marginBottom: 14, padding: "4px 8px", background: "rgba(255,255,255,0.04)", borderRadius: 6, borderLeft: "2px solid rgba(168,85,247,0.4)" }}>
+            {clip.score_reason}
+          </p>
+        )}
 
         <div style={{ display: "flex", gap: 8 }}>
           <a href={downloadUrl} download style={{ flex: 1, padding: "10px", borderRadius: 12, background: "linear-gradient(135deg, #a855f7, #ec4899)", color: "#fff", fontWeight: 600, fontSize: 13, textAlign: "center", textDecoration: "none", display: "block" }}>
