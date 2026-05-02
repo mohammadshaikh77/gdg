@@ -405,8 +405,112 @@ def fetch_sound_effects(scenes: List[Dict], job_dir: Path, update_cb) -> Dict[in
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Step 5 — FFmpeg video assembly
+# Step 5 — FFmpeg video assembly (fully produced)
 # ─────────────────────────────────────────────────────────────────────────────
+
+MUSIC_DIR = Path(__file__).parent / "music"
+
+FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+    "/run/current-system/sw/share/X11/fonts/DejaVuSans-Bold.ttf",
+    "/nix/store/*/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
+
+
+def _find_font() -> Optional[str]:
+    import glob as _glob
+    for pattern in FONT_CANDIDATES:
+        if "*" in pattern:
+            matches = _glob.glob(pattern)
+            if matches:
+                return matches[0]
+        elif Path(pattern).exists():
+            return pattern
+    try:
+        r = subprocess.run(
+            ["fc-list", "--format=%{file}\n"],
+            capture_output=True, text=True, timeout=8,
+        )
+        for line in r.stdout.splitlines():
+            line = line.strip()
+            if line and ("Bold" in line or "bold" in line) and Path(line).exists():
+                return line
+        for line in r.stdout.splitlines():
+            line = line.strip()
+            if line and Path(line).exists():
+                return line
+    except Exception:
+        pass
+    return None
+
+
+def _esc(text: str) -> str:
+    return re.sub(r"[\\:'\"<>&]", " ", text).strip()
+
+
+def _make_title_card(topic: str, job_dir: Path, font_path: Optional[str], duration: float = 4.5) -> Optional[Path]:
+    out = job_dir / "title_card.mp4"
+    title_esc = _esc(topic[:48])
+    sub_esc   = "A ClipForge Documentary"
+
+    if font_path:
+        vf = (
+            f"drawtext=text='{title_esc}':fontfile='{font_path}':fontsize=74"
+            f":fontcolor=white@0.95:x=(w-text_w)/2:y=(h-text_h)/2-50"
+            f":shadowcolor=black@0.9:shadowx=3:shadowy=3:enable='gte(t,0.6)',"
+            f"drawtext=text='{sub_esc}':fontfile='{font_path}':fontsize=38"
+            f":fontcolor=#a855f7@0.9:x=(w-text_w)/2:y=(h+text_h)/2+80"
+            f":shadowcolor=black@0.7:shadowx=2:shadowy=2:enable='gte(t,1.4)',"
+            "format=yuv420p"
+        )
+    else:
+        vf = "format=yuv420p"
+
+    cmd = [
+        "ffmpeg", "-y",
+        "-f", "lavfi", "-i", f"color=c=0x0a0a0f:s=1080x1920:d={duration}:r=24",
+        "-vf", vf,
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
+        "-an",
+        str(out),
+    ]
+    try:
+        subprocess.run(cmd, capture_output=True, timeout=60)
+        return out if out.exists() and out.stat().st_size > 1000 else None
+    except Exception as e:
+        print(f"[FFmpeg] title card error: {e}")
+        return None
+
+
+def _make_outro_card(job_dir: Path, font_path: Optional[str], duration: float = 3.0) -> Optional[Path]:
+    out = job_dir / "outro_card.mp4"
+    if font_path:
+        vf = (
+            f"drawtext=text='Created by ClipForge':fontfile='{font_path}':fontsize=52"
+            f":fontcolor=white@0.9:x=(w-text_w)/2:y=(h-text_h)/2"
+            f":shadowcolor=black@0.7:shadowx=2:shadowy=2:enable='gte(t,0.3)',"
+            "format=yuv420p"
+        )
+    else:
+        vf = "format=yuv420p"
+    cmd = [
+        "ffmpeg", "-y",
+        "-f", "lavfi", "-i", f"color=c=0x0a0a0f:s=1080x1920:d={duration}:r=24",
+        "-vf", vf,
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
+        "-an",
+        str(out),
+    ]
+    try:
+        subprocess.run(cmd, capture_output=True, timeout=60)
+        return out if out.exists() and out.stat().st_size > 1000 else None
+    except Exception as e:
+        print(f"[FFmpeg] outro card error: {e}")
+        return None
+
 
 def _make_scene_clip(
     image_path: Path,
@@ -414,37 +518,79 @@ def _make_scene_clip(
     out_path: Path,
     duration: float,
     scene_title: str,
+    scene_num: int,
+    total_scenes: int,
+    font_path: Optional[str],
+    sfx_path: Optional[Path] = None,
 ) -> bool:
-    """Ken Burns zoom + portrait crop + audio → scene_N_clip.mp4"""
-    fps   = 24
+    """Ken Burns zoom + portrait crop + title overlay + optional SFX mix → scene clip."""
+    fps    = 24
     frames = max(int(duration * fps) + fps, fps * 2)
+    safe_title = _esc(scene_title[:38])
 
-    # Escape title for drawtext
-    safe_title = re.sub(r"[\\:']", "", scene_title)[:30]
-
-    vf = (
-        "scale=1080:1920:force_original_aspect_ratio=increase,"
-        "crop=1080:1920,"
+    vf_parts = [
+        "scale=1080:1920:force_original_aspect_ratio=increase",
+        "crop=1080:1920",
         f"zoompan=z='min(zoom+0.0004,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-        f":d={frames}:fps={fps}:s=1080x1920,"
-        "format=yuv420p"
-    )
-
-    cmd = [
-        "ffmpeg", "-y",
-        "-loop", "1", "-i", str(image_path),
-        "-i",           str(audio_path),
-        "-filter_complex", f"[0:v]{vf}[v]",
-        "-map", "[v]", "-map", "1:a",
-        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
-        "-c:a", "aac", "-b:a", "128k",
-        "-t", str(duration + 0.2),
-        "-shortest",
-        str(out_path),
+        f":d={frames}:fps={fps}:s=1080x1920",
+        "vignette=PI/5",
     ]
+    if font_path and safe_title:
+        show_end = min(duration - 0.5, 4.0)
+        vf_parts.append(
+            f"drawtext=text='{safe_title}':fontfile='{font_path}':fontsize=50"
+            f":fontcolor=white@0.95:box=1:boxcolor=black@0.55:boxborderw=14"
+            f":x=(w-text_w)/2:y=h*0.83"
+            f":shadowcolor=black@0.8:shadowx=2:shadowy=2"
+            f":enable='between(t,0.4,{show_end:.1f})'"
+        )
+        vf_parts.append(
+            f"drawtext=text='{scene_num} / {total_scenes}':fontfile='{font_path}':fontsize=30"
+            f":fontcolor=white@0.65:x=w-text_w-28:y=44"
+            f":enable='gte(t,0.4)'"
+        )
+    vf_parts.append("format=yuv420p")
+    vf = ",".join(vf_parts)
+
+    has_sfx = sfx_path and sfx_path.exists() and sfx_path.stat().st_size > 1000
+
+    if has_sfx:
+        fade_start = max(0.0, duration - 1.5)
+        cmd = [
+            "ffmpeg", "-y",
+            "-loop", "1", "-i", str(image_path),
+            "-i", str(audio_path),
+            "-i", str(sfx_path),
+            "-filter_complex",
+            f"[0:v]{vf}[v];"
+            f"[1:a]volume=1.0[vo];"
+            f"[2:a]volume=0.12,afade=t=in:st=0:d=0.8,afade=t=out:st={fade_start:.1f}:d=1.5[sfx];"
+            f"[vo][sfx]amix=inputs=2:duration=first:dropout_transition=2[outa]",
+            "-map", "[v]", "-map", "[outa]",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
+            "-c:a", "aac", "-b:a", "128k",
+            "-t", str(duration + 0.2),
+            str(out_path),
+        ]
+    else:
+        cmd = [
+            "ffmpeg", "-y",
+            "-loop", "1", "-i", str(image_path),
+            "-i", str(audio_path),
+            "-filter_complex", f"[0:v]{vf}[v]",
+            "-map", "[v]", "-map", "1:a",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
+            "-c:a", "aac", "-b:a", "128k",
+            "-t", str(duration + 0.2),
+            "-shortest",
+            str(out_path),
+        ]
     try:
-        result = subprocess.run(cmd, capture_output=True, timeout=180)
-        return out_path.exists() and out_path.stat().st_size > 1000
+        result = subprocess.run(cmd, capture_output=True, timeout=240)
+        ok = out_path.exists() and out_path.stat().st_size > 1000
+        if not ok:
+            print(f"[FFmpeg] scene {scene_num} stderr: {result.stderr[-1500:]}")
+        return ok
     except Exception as e:
         print(f"[FFmpeg] scene clip error: {e}")
         return False
@@ -460,14 +606,23 @@ def assemble_video(
     job_id: str,
     update_cb,
 ) -> Optional[Path]:
-    """Assemble all scene clips into one portrait MP4."""
-    total = len(scenes)
+    """Assemble all scene clips into a fully produced portrait documentary MP4."""
+    font_path  = _find_font()
+    total      = len(scenes)
     clip_paths: List[Path] = []
 
+    # ── Intro title card ──────────────────────────────────────────────────────
+    update_cb("Creating intro title card…", 77)
+    title_card = _make_title_card(topic, job_dir, font_path, duration=4.5)
+    if title_card:
+        clip_paths.append(title_card)
+
+    # ── Scene clips ───────────────────────────────────────────────────────────
     for i, scene in enumerate(scenes):
-        n = scene["scene_number"]
+        n          = scene["scene_number"]
         img_path   = visual_paths[i] if i < len(visual_paths) else None
         audio_path = scene_audios.get(n)
+        sfx_path   = sfx_paths.get(n)
         clip_out   = job_dir / f"scene_{n}_clip.mp4"
 
         if not img_path or not img_path.exists() or img_path.stat().st_size < 100:
@@ -475,50 +630,106 @@ def assemble_video(
             img_path = job_dir / f"scene_{n}_footage.jpg"
 
         if not audio_path or not audio_path.exists():
-            update_cb(f"Skipping scene {n} (no audio)…", 76 + i)
+            update_cb(f"Skipping scene {n} (no audio)…", 78 + i)
             continue
 
         duration = _audio_duration(audio_path)
-        pct = 76 + int((i / total) * 18)
+        pct = 78 + int((i / total) * 14)
         update_cb(f"Rendering scene {n}/{total} ({duration:.1f}s)…", pct)
 
-        ok = _make_scene_clip(img_path, audio_path, clip_out, duration, scene["title"])
+        ok = _make_scene_clip(
+            img_path, audio_path, clip_out, duration,
+            scene["title"], n, total, font_path, sfx_path,
+        )
         if ok:
             clip_paths.append(clip_out)
         else:
             print(f"[ClipForge] scene {n} render failed, skipping")
 
+    # ── Outro card ────────────────────────────────────────────────────────────
+    outro = _make_outro_card(job_dir, font_path, duration=3.0)
+    if outro:
+        clip_paths.append(outro)
+
     if not clip_paths:
         return None
 
-    update_cb("Concatenating scenes…", 94)
-    # Write concat list
+    # ── Concat all clips ──────────────────────────────────────────────────────
+    update_cb("Concatenating all scenes…", 93)
     concat_txt = job_dir / "concat.txt"
     concat_txt.write_text(
         "\n".join(f"file '{p.name}'" for p in clip_paths),
         encoding="utf-8",
     )
 
-    slug = re.sub(r"[^a-z0-9]+", "_", topic.lower())[:30]
+    slug       = re.sub(r"[^a-z0-9]+", "_", topic.lower())[:30]
     final_path = job_dir / f"documentary_{slug}_{job_id}.mp4"
 
-    cmd = [
-        "ffmpeg", "-y",
-        "-f", "concat", "-safe", "0",
-        "-i", str(concat_txt),
-        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
-        "-c:a", "aac", "-b:a", "128k",
-        "-movflags", "+faststart",
-        str(final_path),
-    ]
-    try:
-        result = subprocess.run(cmd, capture_output=True, timeout=300,
-                                cwd=str(job_dir))
-        if final_path.exists() and final_path.stat().st_size > 10000:
-            return final_path
-        print(f"[FFmpeg concat stderr]: {result.stderr[-2000:]}")
-    except Exception as e:
-        print(f"[FFmpeg concat error]: {e}")
+    # ── Background music detection ────────────────────────────────────────────
+    music_file: Optional[Path] = None
+    if MUSIC_DIR.exists():
+        for ext in ("*.mp3", "*.m4a", "*.aac", "*.wav", "*.ogg"):
+            candidates = list(MUSIC_DIR.glob(ext))
+            if candidates:
+                music_file = candidates[0]
+                break
+
+    if music_file and music_file.exists() and music_file.stat().st_size > 1000:
+        # Step 1: concat (copy streams — clips share same codec)
+        update_cb("Mixing background music…", 95)
+        raw_concat = job_dir / "raw_concat.mp4"
+        subprocess.run(
+            ["ffmpeg", "-y", "-f", "concat", "-safe", "0",
+             "-i", str(concat_txt), "-c", "copy", str(raw_concat)],
+            capture_output=True, timeout=300, cwd=str(job_dir),
+        )
+        if raw_concat.exists() and raw_concat.stat().st_size > 10000:
+            total_dur = _audio_duration(raw_concat)
+            fade_out  = max(0.0, total_dur - 3.0)
+            cmd_mix = [
+                "ffmpeg", "-y",
+                "-i", str(raw_concat),
+                "-stream_loop", "-1", "-i", str(music_file),
+                "-filter_complex",
+                f"[1:a]volume=0.08,afade=t=in:st=0:d=2,afade=t=out:st={fade_out:.1f}:d=3[music];"
+                f"[0:a][music]amix=inputs=2:duration=first:dropout_transition=3[outa]",
+                "-map", "0:v", "-map", "[outa]",
+                "-c:v", "copy",
+                "-c:a", "aac", "-b:a", "160k",
+                "-movflags", "+faststart",
+                str(final_path),
+            ]
+            try:
+                result = subprocess.run(cmd_mix, capture_output=True, timeout=400)
+                if final_path.exists() and final_path.stat().st_size > 10000:
+                    return final_path
+                print(f"[FFmpeg music mix stderr]: {result.stderr[-2000:]}")
+            except Exception as e:
+                print(f"[FFmpeg music mix error]: {e}")
+        # Fallback: use raw concat as final
+        if raw_concat.exists() and raw_concat.stat().st_size > 10000:
+            raw_concat.rename(final_path)
+            return final_path if final_path.exists() else None
+    else:
+        # No music — direct concat with re-encode for consistent streams
+        update_cb("Finalizing video…", 95)
+        cmd = [
+            "ffmpeg", "-y",
+            "-f", "concat", "-safe", "0",
+            "-i", str(concat_txt),
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
+            "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart",
+            str(final_path),
+        ]
+        try:
+            result = subprocess.run(cmd, capture_output=True, timeout=300,
+                                    cwd=str(job_dir))
+            if final_path.exists() and final_path.stat().st_size > 10000:
+                return final_path
+            print(f"[FFmpeg concat stderr]: {result.stderr[-2000:]}")
+        except Exception as e:
+            print(f"[FFmpeg concat error]: {e}")
     return None
 
 
