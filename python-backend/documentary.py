@@ -212,97 +212,88 @@ def _make_placeholder(scene_num: int, title: str, out_path: Path) -> Path:
     return out_path
 
 
-def fetch_visuals(scenes: List[Dict], job_dir: Path, update_cb) -> List[Path]:
+def fetch_visuals(scenes: List[Dict], job_dir: Path, update_cb, topic: str = "") -> List[Path]:
     pexels_key  = os.environ.get("PEXELS_API_KEY", "")
     pixabay_key = os.environ.get("PIXABAY_API_KEY", "")
     paths: List[Path] = []
 
-    with httpx.Client(timeout=15, follow_redirects=True) as client:
+    if not topic:
+        topic = scenes[0].get("visual_description", "documentary") if scenes else "documentary"
+
+    with httpx.Client(timeout=30, follow_redirects=True) as client:
         for scene in scenes:
             n   = scene["scene_number"]
-            q   = scene["visual_description"]
+            q   = _scene_search_query(scene, topic)
             out = job_dir / f"scene_{n}_footage.jpg"
             fetched = False
+
+            update_cb(f"Fetching image for scene {n}/8…", 22 + n * 3)
 
             # ── Pexels ────────────────────────────────────────────────────
             if not fetched and pexels_key:
                 try:
                     r = client.get(
                         "https://api.pexels.com/v1/search",
-                        params={"query": q, "per_page": 5, "orientation": "portrait"},
+                        params={"query": q, "per_page": 10, "orientation": "portrait"},
                         headers={"Authorization": pexels_key},
                     )
                     photos = r.json().get("photos", [])
                     if not photos:
-                        # Try landscape fallback
                         r2 = client.get(
                             "https://api.pexels.com/v1/search",
-                            params={"query": q, "per_page": 5},
+                            params={"query": q, "per_page": 10},
                             headers={"Authorization": pexels_key},
                         )
                         photos = r2.json().get("photos", [])
                     if photos:
-                        img_url = photos[0]["src"].get("large", photos[0]["src"]["original"])
+                        # Pick a different photo per scene, never always index 0
+                        idx = (n - 1) % len(photos)
+                        src = photos[idx]["src"]
+                        img_url = src.get("large2x") or src.get("large") or src.get("original")
                         img_r = client.get(img_url)
                         if img_r.status_code == 200 and len(img_r.content) > 2000:
                             out.write_bytes(img_r.content)
                             fetched = True
-                except Exception:
-                    pass
+                            print(f"[Pexels] scene {n}: {q} (idx {idx})")
+                except Exception as e:
+                    print(f"[Pexels] scene {n}: {e}")
 
             # ── Pixabay ───────────────────────────────────────────────────
             if not fetched and pixabay_key:
                 try:
                     r = client.get(
                         "https://pixabay.com/api/",
-                        params={
-                            "key": pixabay_key, "q": q,
-                            "image_type": "photo", "per_page": 5,
-                            "min_width": 800,
-                        },
+                        params={"key": pixabay_key, "q": q,
+                                "image_type": "photo", "per_page": 10,
+                                "min_width": 800},
                     )
                     hits = r.json().get("hits", [])
                     if hits:
-                        img_url = hits[0].get("largeImageURL", hits[0].get("webformatURL", ""))
+                        idx = (n - 1) % len(hits)
+                        img_url = hits[idx].get("largeImageURL") or hits[idx].get("webformatURL", "")
                         if img_url:
                             img_r = client.get(img_url)
                             if img_r.status_code == 200 and len(img_r.content) > 2000:
                                 out.write_bytes(img_r.content)
                                 fetched = True
-                except Exception:
-                    pass
-
-            # ── Internet Archive ──────────────────────────────────────────
-            if not fetched:
-                try:
-                    r = client.get(
-                        "https://archive.org/advancedsearch.php",
-                        params={"q": q, "mediatype": "movies", "output": "json",
-                                "rows": "3", "fl[]": "identifier,title"},
-                    )
-                    docs = r.json().get("response", {}).get("docs", [])
-                    if docs:
-                        thumb = client.get(f"https://archive.org/services/img/{docs[0]['identifier']}")
-                        if thumb.status_code == 200 and len(thumb.content) > 1000:
-                            out.write_bytes(thumb.content)
-                            fetched = True
-                except Exception:
-                    pass
+                                print(f"[Pixabay] scene {n}: {q}")
+                except Exception as e:
+                    print(f"[Pixabay] scene {n}: {e}")
 
             # ── Wikimedia Commons ─────────────────────────────────────────
             if not fetched:
                 try:
                     r = client.get(
                         "https://commons.wikimedia.org/w/api.php",
-                        params={
-                            "action": "query", "generator": "search",
-                            "gsrnamespace": "6", "gsrsearch": q, "gsrlimit": "3",
-                            "prop": "imageinfo", "iiprop": "url", "iiurlwidth": "800",
-                            "format": "json",
-                        },
+                        params={"action": "query", "generator": "search",
+                                "gsrnamespace": "6", "gsrsearch": q, "gsrlimit": "5",
+                                "prop": "imageinfo", "iiprop": "url", "iiurlwidth": "900",
+                                "format": "json"},
                     )
-                    pages = r.json().get("query", {}).get("pages", {})
-                    for page in pages.values():
+                    pages = list(r.json().get("query", {}).get("pages", {}).values())
+                    # Pick the nth page to diversify
+                    idx = (n - 1) % len(pages) if pages else 0
+                    for page in pages[idx:idx+1] + pages[:idx]:
                         ii = page.get("imageinfo", [{}])[0]
                         img_url = ii.get("thumburl") or ii.get("url", "")
                         if img_url and img_url.lower().endswith((".jpg", ".jpeg", ".png")):
@@ -311,15 +302,35 @@ def fetch_visuals(scenes: List[Dict], job_dir: Path, update_cb) -> List[Path]:
                                 out.write_bytes(img_r.content)
                                 fetched = True
                                 break
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"[Wikimedia] scene {n}: {e}")
 
-            # ── Placeholder ───────────────────────────────────────────────
+            # ── Pollinations.ai — FREE AI image generation ────────────────
+            # Used whenever we don't have a good photo, guaranteed unique per scene
+            if not fetched or not out.exists() or out.stat().st_size < 5000:
+                try:
+                    ai_q = f"{q} cinematic dramatic high quality photorealistic"
+                    encoded = urllib.parse.quote(ai_q)
+                    seed    = n * 17 + 42
+                    r = client.get(
+                        f"https://image.pollinations.ai/prompt/{encoded}",
+                        params={"width": "576", "height": "1024",
+                                "nologo": "true", "seed": str(seed), "model": "flux"},
+                        timeout=60,
+                    )
+                    if r.status_code == 200 and len(r.content) > 5000:
+                        out.write_bytes(r.content)
+                        fetched = True
+                        print(f"[Pollinations] scene {n}: AI image generated")
+                except Exception as e:
+                    print(f"[Pollinations] scene {n}: {e}")
+
+            # ── Placeholder (last resort) ─────────────────────────────────
             if not fetched or not out.exists() or out.stat().st_size < 100:
                 _make_placeholder(n, scene["title"], out)
+                print(f"[Placeholder] scene {n}: using coloured placeholder")
 
             paths.append(out)
-            update_cb(f"Fetching footage for scene {n}/8 via Pexels/Pixabay…", 22 + n * 3)
 
     return paths
 
@@ -472,9 +483,11 @@ def _make_title_card(topic: str, job_dir: Path, font_path: Optional[str], durati
     cmd = [
         "ffmpeg", "-y",
         "-f", "lavfi", "-i", f"color=c=0x0a0a0f:s=1080x1920:d={duration}:r=24",
+        "-f", "lavfi", "-i", f"anullsrc=cl=stereo:r=44100",
         "-vf", vf,
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
-        "-an",
+        "-c:a", "aac", "-b:a", "64k",
+        "-t", str(duration),
         str(out),
     ]
     try:
@@ -499,9 +512,11 @@ def _make_outro_card(job_dir: Path, font_path: Optional[str], duration: float = 
     cmd = [
         "ffmpeg", "-y",
         "-f", "lavfi", "-i", f"color=c=0x0a0a0f:s=1080x1920:d={duration}:r=24",
+        "-f", "lavfi", "-i", f"anullsrc=cl=stereo:r=44100",
         "-vf", vf,
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
-        "-an",
+        "-c:a", "aac", "-b:a", "64k",
+        "-t", str(duration),
         str(out),
     ]
     try:
@@ -510,6 +525,75 @@ def _make_outro_card(job_dir: Path, font_path: Optional[str], duration: float = 
     except Exception as e:
         print(f"[FFmpeg] outro card error: {e}")
         return None
+
+
+def _build_caption_vf(narration: str, duration: float, font_path: str) -> List[str]:
+    """Build drawtext filter list for rolling word-group captions."""
+    words = narration.split()
+    if not words or duration < 2.0:
+        return []
+    chunk_size = 5
+    chunks = [" ".join(words[i:i+chunk_size]) for i in range(0, len(words), chunk_size)]
+    usable   = max(1.0, duration - 1.2)
+    time_per = usable / len(chunks)
+    parts: List[str] = []
+    for i, chunk in enumerate(chunks):
+        t0 = 0.5 + i * time_per
+        t1 = min(t0 + time_per + 0.1, duration - 0.3)
+        esc = _esc(chunk)
+        if not esc:
+            continue
+        parts.append(
+            f"drawtext=text='{esc}':fontfile='{font_path}':fontsize=48"
+            f":fontcolor=white@0.97:box=1:boxcolor=black@0.5:boxborderw=12"
+            f":x=(w-text_w)/2:y=h*0.77"
+            f":shadowcolor=black@0.85:shadowx=2:shadowy=2"
+            f":enable='between(t,{t0:.2f},{t1:.2f})'"
+        )
+    return parts
+
+
+def _scene_search_query(scene: Dict, topic: str) -> str:
+    """Build a unique, narration-derived search query for each scene.
+
+    Bypasses _pick_visual so every scene gets its own specific keywords
+    instead of the same generic category label.
+    """
+    STOP = {
+        "the","a","an","and","or","but","in","on","at","to","for","of","with",
+        "by","from","as","is","was","are","were","be","been","being","have",
+        "has","had","it","its","this","that","these","those","will","would",
+        "could","should","their","they","also","more","when","which","what",
+        "during","after","before","since","while","about","around","into",
+        "over","under","such","very","just","only","then","than","here","there",
+    }
+    narration = scene.get("narration", "")
+    title     = scene.get("title", "")
+    n         = scene["scene_number"]
+
+    raw_words = (narration + " " + title).split()
+    content_words = [
+        w.strip(".,;:!?'\"()-")
+        for w in raw_words
+        if len(w.strip(".,;:!?'\"()-")) > 4
+        and w.strip(".,;:!?'\"()-").isalpha()
+        and w.strip(".,;:!?'\"()-").lower() not in STOP
+    ]
+
+    if not content_words:
+        return topic
+
+    total = len(content_words)
+    idx   = ((n - 1) * 3) % total
+    selected: list = []
+    for offset in range(total):
+        w = content_words[(idx + offset) % total]
+        if w not in selected:
+            selected.append(w)
+        if len(selected) == 3:
+            break
+
+    return " ".join(selected)
 
 
 def _make_scene_clip(
@@ -522,8 +606,9 @@ def _make_scene_clip(
     total_scenes: int,
     font_path: Optional[str],
     sfx_path: Optional[Path] = None,
+    narration: str = "",
 ) -> bool:
-    """Ken Burns zoom + portrait crop + title overlay + optional SFX mix → scene clip."""
+    """Ken Burns zoom + portrait crop + title + rolling captions + optional SFX mix."""
     fps    = 24
     frames = max(int(duration * fps) + fps, fps * 2)
     safe_title = _esc(scene_title[:38])
@@ -535,24 +620,33 @@ def _make_scene_clip(
         f":d={frames}:fps={fps}:s=1080x1920",
         "vignette=PI/5",
     ]
-    if font_path and safe_title:
-        show_end = min(duration - 0.5, 4.0)
-        vf_parts.append(
-            f"drawtext=text='{safe_title}':fontfile='{font_path}':fontsize=50"
-            f":fontcolor=white@0.95:box=1:boxcolor=black@0.55:boxborderw=14"
-            f":x=(w-text_w)/2:y=h*0.83"
-            f":shadowcolor=black@0.8:shadowx=2:shadowy=2"
-            f":enable='between(t,0.4,{show_end:.1f})'"
-        )
+    if font_path:
+        # Scene title — top of frame
+        if safe_title:
+            vf_parts.append(
+                f"drawtext=text='{safe_title}':fontfile='{font_path}':fontsize=46"
+                f":fontcolor=white@0.92:box=1:boxcolor=black@0.5:boxborderw=10"
+                f":x=(w-text_w)/2:y=64"
+                f":shadowcolor=black@0.8:shadowx=2:shadowy=2"
+                f":enable='between(t,0.3,{min(duration-0.3,3.5):.1f})'"
+            )
+        # Scene counter — top right
         vf_parts.append(
             f"drawtext=text='{scene_num} / {total_scenes}':fontfile='{font_path}':fontsize=30"
-            f":fontcolor=white@0.65:x=w-text_w-28:y=44"
-            f":enable='gte(t,0.4)'"
+            f":fontcolor=white@0.6:x=w-text_w-28:y=44"
+            f":enable='gte(t,0.3)'"
         )
+        # Rolling word captions — bottom centre
+        if narration:
+            vf_parts.extend(_build_caption_vf(narration, duration, font_path))
     vf_parts.append("format=yuv420p")
     vf = ",".join(vf_parts)
 
     has_sfx = sfx_path and sfx_path.exists() and sfx_path.stat().st_size > 1000
+
+    # Always normalize voiceover to clean stereo — edge-tts MP3 can decode
+    # as unexpected channel counts (27ch) which breaks FFmpeg concat audio.
+    AUDIO_NORM = "aresample=44100,aformat=channel_layouts=stereo"
 
     if has_sfx:
         fade_start = max(0.0, duration - 1.5)
@@ -563,8 +657,9 @@ def _make_scene_clip(
             "-i", str(sfx_path),
             "-filter_complex",
             f"[0:v]{vf}[v];"
-            f"[1:a]volume=1.0[vo];"
-            f"[2:a]volume=0.12,afade=t=in:st=0:d=0.8,afade=t=out:st={fade_start:.1f}:d=1.5[sfx];"
+            f"[1:a]{AUDIO_NORM}[vo];"
+            f"[2:a]volume=0.12,afade=t=in:st=0:d=0.8,afade=t=out:st={fade_start:.1f}:d=1.5,"
+            f"{AUDIO_NORM}[sfx];"
             f"[vo][sfx]amix=inputs=2:duration=first:dropout_transition=2[outa]",
             "-map", "[v]", "-map", "[outa]",
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
@@ -577,8 +672,10 @@ def _make_scene_clip(
             "ffmpeg", "-y",
             "-loop", "1", "-i", str(image_path),
             "-i", str(audio_path),
-            "-filter_complex", f"[0:v]{vf}[v]",
-            "-map", "[v]", "-map", "1:a",
+            "-filter_complex",
+            f"[0:v]{vf}[v];"
+            f"[1:a]{AUDIO_NORM}[outa]",
+            "-map", "[v]", "-map", "[outa]",
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
             "-c:a", "aac", "-b:a", "128k",
             "-t", str(duration + 0.2),
@@ -640,6 +737,7 @@ def assemble_video(
         ok = _make_scene_clip(
             img_path, audio_path, clip_out, duration,
             scene["title"], n, total, font_path, sfx_path,
+            narration=scene.get("narration", ""),
         )
         if ok:
             clip_paths.append(clip_out)
@@ -808,7 +906,7 @@ def run_documentary(
 
         # 2 — Visuals
         update("Fetching footage via Pexels & Pixabay…", 20, status="visuals")
-        visual_paths = fetch_visuals(scenes, job_dir, update)
+        visual_paths = fetch_visuals(scenes, job_dir, update, topic=topic)
 
         # 3 — Voiceover (per-scene for exact durations)
         update("Generating AI voiceover…", 54, status="voiceover")
