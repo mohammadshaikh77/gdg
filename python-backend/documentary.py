@@ -202,10 +202,10 @@ def _make_placeholder(scene_num: int, title: str, out_path: Path) -> Path:
     try:
         from PIL import Image, ImageDraw
         color = PLACEHOLDER_COLORS[(scene_num - 1) % len(PLACEHOLDER_COLORS)]
-        img = Image.new("RGB", (1080, 1920), color)
+        img = Image.new("RGB", (1920, 1080), color)
         draw = ImageDraw.Draw(img)
-        draw.text((540, 880), f"Scene {scene_num}", fill="#ffffff", anchor="mm")
-        draw.text((540, 960), title[:40], fill="#9ca3af", anchor="mm")
+        draw.text((960, 490), f"Scene {scene_num}", fill="#ffffff", anchor="mm")
+        draw.text((960, 560), title[:40], fill="#9ca3af", anchor="mm")
         img.save(str(out_path), "JPEG", quality=85)
     except Exception:
         out_path.write_bytes(b"")
@@ -234,7 +234,7 @@ def fetch_visuals(scenes: List[Dict], job_dir: Path, update_cb, topic: str = "")
                 try:
                     r = client.get(
                         "https://api.pexels.com/v1/search",
-                        params={"query": q, "per_page": 10, "orientation": "portrait"},
+                        params={"query": q, "per_page": 10, "orientation": "landscape"},
                         headers={"Authorization": pexels_key},
                     )
                     photos = r.json().get("photos", [])
@@ -482,7 +482,7 @@ def _make_title_card(topic: str, job_dir: Path, font_path: Optional[str], durati
 
     cmd = [
         "ffmpeg", "-y",
-        "-f", "lavfi", "-i", f"color=c=0x0a0a0f:s=1080x1920:d={duration}:r=24",
+        "-f", "lavfi", "-i", f"color=c=0x0a0a0f:s=1920x1080:d={duration}:r=24",
         "-f", "lavfi", "-i", f"anullsrc=cl=stereo:r=44100",
         "-vf", vf,
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
@@ -511,7 +511,7 @@ def _make_outro_card(job_dir: Path, font_path: Optional[str], duration: float = 
         vf = "format=yuv420p"
     cmd = [
         "ffmpeg", "-y",
-        "-f", "lavfi", "-i", f"color=c=0x0a0a0f:s=1080x1920:d={duration}:r=24",
+        "-f", "lavfi", "-i", f"color=c=0x0a0a0f:s=1920x1080:d={duration}:r=24",
         "-f", "lavfi", "-i", f"anullsrc=cl=stereo:r=44100",
         "-vf", vf,
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
@@ -608,16 +608,16 @@ def _make_scene_clip(
     sfx_path: Optional[Path] = None,
     narration: str = "",
 ) -> bool:
-    """Ken Burns zoom + portrait crop + title + rolling captions + optional SFX mix."""
+    """Ken Burns zoom + landscape crop + title + rolling captions + optional SFX mix."""
     fps    = 24
     frames = max(int(duration * fps) + fps, fps * 2)
     safe_title = _esc(scene_title[:38])
 
     vf_parts = [
-        "scale=1080:1920:force_original_aspect_ratio=increase",
-        "crop=1080:1920",
-        f"zoompan=z='min(zoom+0.0004,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-        f":d={frames}:fps={fps}:s=1080x1920",
+        "scale=1920:1080:force_original_aspect_ratio=increase",
+        "crop=1920:1080",
+        f"zoompan=z='min(zoom+0.0004,1.05)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+        f":d={frames}:fps={fps}:s=1920x1080",
         "vignette=PI/5",
     ]
     if font_path:

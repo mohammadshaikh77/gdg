@@ -605,7 +605,7 @@ function DocumentaryTab() {
           {/* ── Final video player — hero ── */}
           {job.video_file && (
             <div style={{ marginBottom: 32, borderRadius: 20, overflow: "hidden", background: "#000", boxShadow: "0 0 40px rgba(220,38,38,0.25)" }}>
-              <div style={{ position: "relative", paddingTop: "177.78%", background: "#000" }}>
+              <div style={{ position: "relative", paddingTop: "56.25%", background: "#000" }}>
                 <video
                   controls
                   autoPlay={false}

@@ -21,122 +21,133 @@ type RenderStatus = {
   error: string | null;
 };
 
+const D = {
+  bg:          "#0a0a0a",
+  surface:     "#111111",
+  elevated:    "#1a1a1a",
+  card:        "#202020",
+  border:      "rgba(255,255,255,0.06)",
+  borderHover: "rgba(255,255,255,0.12)",
+  accent:      "#3b82f6",
+  accentDim:   "rgba(59,130,246,0.18)",
+  accentGlow:  "rgba(59,130,246,0.35)",
+  danger:      "#ef4444",
+  dangerDim:   "rgba(239,68,68,0.12)",
+  success:     "#22c55e",
+  successDim:  "rgba(34,197,94,0.12)",
+  text:        "#e5e7eb",
+  textMuted:   "#6b7280",
+  textDim:     "#374151",
+};
+
 export default function VideoEditor({
-  mode,
-  jobId,
-  onClose,
+  mode, jobId, onClose,
 }: {
   mode: string;
   jobId: string;
   onClose: () => void;
 }) {
-  const [clips, setClips] = useState<EditorClip[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
-  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
-  const [rendering, setRendering] = useState(false);
-  const [renderStatus, setRenderStatus] = useState<RenderStatus | null>(null);
-  const [finalUrl, setFinalUrl] = useState<string | null>(null);
-  const [replaceIdx, setReplaceIdx] = useState<number | null>(null);
-  const [replacing, setReplacing] = useState(false);
-  const [trimStart, setTrimStart] = useState(0);
-  const [trimEnd, setTrimEnd] = useState(0);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const replaceInputRef = useRef<HTMLInputElement | null>(null);
+  const [clips, setClips]                   = useState<EditorClip[]>([]);
+  const [loading, setLoading]               = useState(true);
+  const [fetchError, setFetchError]         = useState<string | null>(null);
+  const [selectedIdx, setSelectedIdx]       = useState(0);
+  const [dragIdx, setDragIdx]               = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx]       = useState<number | null>(null);
+  const [rendering, setRendering]           = useState(false);
+  const [renderStatus, setRenderStatus]     = useState<RenderStatus | null>(null);
+  const [finalUrl, setFinalUrl]             = useState<string | null>(null);
+  const [replacing, setReplacing]           = useState(false);
+  const [addingScene, setAddingScene]       = useState(false);
+  const [replaceIdx, setReplaceIdx]         = useState<number | null>(null);
+  const pollRef        = useRef<ReturnType<typeof setInterval> | null>(null);
+  const replaceRef     = useRef<HTMLInputElement | null>(null);
+  const addSceneRef    = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     fetchClips();
-    return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
-    };
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
   }, []);
 
   const fetchClips = async () => {
-    setLoading(true);
-    setFetchError(null);
+    setLoading(true); setFetchError(null);
     try {
       const r = await fetch(`${API}/api/editor/${mode}/${jobId}/clips`);
       const d = await r.json();
-      if (Array.isArray(d.clips)) {
-        setClips(d.clips);
-        setSelectedIdx(0);
-      } else {
-        setFetchError(d.error || "Failed to load clips");
-      }
+      if (Array.isArray(d.clips)) { setClips(d.clips); setSelectedIdx(0); }
+      else setFetchError(d.error || "Failed to load clips");
     } catch (e: any) {
-      setFetchError("Failed to connect: " + e.message);
-    } finally {
-      setLoading(false);
-    }
+      setFetchError("Connection error: " + e.message);
+    } finally { setLoading(false); }
   };
 
   const removeClip = (idx: number) => {
-    setClips((prev) => {
+    setClips(prev => {
       const next = prev.filter((_, i) => i !== idx);
-      setSelectedIdx((s) => Math.min(s, Math.max(0, next.length - 1)));
+      setSelectedIdx(s => Math.min(s, Math.max(0, next.length - 1)));
       return next;
     });
     setFinalUrl(null);
   };
 
-  const handleDragStart = (idx: number) => {
-    setDragIdx(idx);
-  };
-
-  const handleDragOver = (e: React.DragEvent, idx: number) => {
-    e.preventDefault();
-    setDragOverIdx(idx);
-  };
-
-  const handleDrop = (e: React.DragEvent, idx: number) => {
-    e.preventDefault();
-    if (dragIdx === null || dragIdx === idx) {
-      setDragIdx(null);
-      setDragOverIdx(null);
-      return;
-    }
-    setClips((prev) => {
+  const moveClip = (from: number, to: number) => {
+    if (to < 0 || to >= clips.length) return;
+    setClips(prev => {
       const arr = [...prev];
-      const [removed] = arr.splice(dragIdx, 1);
-      arr.splice(idx, 0, removed);
+      const [r] = arr.splice(from, 1);
+      arr.splice(to, 0, r);
       return arr;
     });
-    setSelectedIdx(idx);
-    setDragIdx(null);
-    setDragOverIdx(null);
+    setSelectedIdx(to);
     setFinalUrl(null);
   };
 
-  const handleDragEnd = () => {
-    setDragIdx(null);
-    setDragOverIdx(null);
+  const handleDragStart = (i: number) => setDragIdx(i);
+  const handleDragOver  = (e: React.DragEvent, i: number) => { e.preventDefault(); setDragOverIdx(i); };
+  const handleDragEnd   = () => { setDragIdx(null); setDragOverIdx(null); };
+  const handleDrop      = (e: React.DragEvent, i: number) => {
+    e.preventDefault();
+    if (dragIdx !== null && dragIdx !== i) {
+      setClips(prev => {
+        const arr = [...prev];
+        const [r] = arr.splice(dragIdx, 1);
+        arr.splice(i, 0, r);
+        return arr;
+      });
+      setSelectedIdx(i);
+      setFinalUrl(null);
+    }
+    setDragIdx(null); setDragOverIdx(null);
   };
 
-  const handleRerender = async () => {
+  const updateTrim = (field: "trimStart" | "trimEnd", val: number) => {
+    setClips(prev => prev.map((c, i) => {
+      if (i !== selectedIdx) return c;
+      if (field === "trimStart") return { ...c, trimStart: Math.min(val, (c.trimEnd ?? c.duration) - 0.1) };
+      return { ...c, trimEnd: Math.max(val, (c.trimStart ?? 0) + 0.1) };
+    }));
+    setFinalUrl(null);
+  };
+
+  const handleExport = async () => {
     if (clips.length === 0 || rendering) return;
-    setRendering(true);
-    setFinalUrl(null);
+    setRendering(true); setFinalUrl(null);
     setRenderStatus({ running: true, progress: 0, url: null, error: null });
-
     try {
-      const clipOrder = clips.map((c) => ({
-        index: c.index,
-        trim_start: c.trimStart || 0,
-        trim_end: c.trimEnd || c.duration,
-      }));
       await fetch(`${API}/api/editor/${mode}/${jobId}/render`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clip_order: clipOrder }),
+        body: JSON.stringify({
+          clip_order: clips.map(c => ({
+            index: c.index,
+            trim_start: c.trimStart ?? 0,
+            trim_end: c.trimEnd ?? c.duration,
+          })),
+        }),
       });
       if (pollRef.current) clearInterval(pollRef.current);
       pollRef.current = setInterval(async () => {
         try {
-          const r = await fetch(
-            `${API}/api/editor/${mode}/${jobId}/render-status`
-          );
+          const r = await fetch(`${API}/api/editor/${mode}/${jobId}/render-status`);
           const d: RenderStatus = await r.json();
           setRenderStatus(d);
           if (!d.running) {
@@ -144,810 +155,481 @@ export default function VideoEditor({
             setRendering(false);
             if (d.url) setFinalUrl(`${API}${d.url}`);
           }
-        } catch {
-          /* ignore */
-        }
+        } catch { /* ignore */ }
       }, 1000);
     } catch (e: any) {
-      setRenderStatus({
-        running: false,
-        progress: 0,
-        url: null,
-        error: e.message,
-      });
+      setRenderStatus({ running: false, progress: 0, url: null, error: e.message });
       setRendering(false);
     }
   };
 
-  const handleReplaceClick = (idx: number) => {
-    setReplaceIdx(idx);
-    replaceInputRef.current?.click();
-  };
-
-  const handleReplaceFile = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleReplaceFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || replaceIdx === null) return;
-    const clip = clips[replaceIdx];
     setReplacing(true);
-    const fd = new FormData();
-    fd.append("file", file);
+    const fd = new FormData(); fd.append("file", file);
     try {
-      await fetch(
-        `${API}/api/editor/${mode}/${jobId}/replace/${clip.filename}`,
-        { method: "POST", body: fd }
-      );
+      await fetch(`${API}/api/editor/${mode}/${jobId}/replace/${clips[replaceIdx].filename}`, { method: "POST", body: fd });
       await fetchClips();
-    } finally {
-      setReplacing(false);
-      setReplaceIdx(null);
-      e.target.value = "";
-    }
+    } finally { setReplacing(false); setReplaceIdx(null); e.target.value = ""; }
   };
 
-  const moveClip = (from: number, to: number) => {
-    if (to < 0 || to >= clips.length) return;
-    setClips((prev) => {
-      const arr = [...prev];
-      const [removed] = arr.splice(from, 1);
-      arr.splice(to, 0, removed);
-      return arr;
-    });
-    setSelectedIdx(to);
-    setFinalUrl(null);
+  const handleAddScene = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAddingScene(true);
+    const fd = new FormData(); fd.append("file", file);
+    try {
+      await fetch(`${API}/api/editor/${mode}/${jobId}/add-clip`, { method: "POST", body: fd });
+      await fetchClips();
+      setSelectedIdx(clips.length);
+    } finally { setAddingScene(false); e.target.value = ""; }
   };
 
   const selectedClip = clips[selectedIdx];
-  const previewSrc = finalUrl
-    ? finalUrl
-    : selectedClip
-    ? `${API}${selectedClip.url}`
-    : null;
+  const previewSrc   = finalUrl ?? (selectedClip ? `${API}${selectedClip.url}` : null);
+  const totalDur     = clips.reduce((s, c) => s + (c.trimEnd ?? c.duration) - (c.trimStart ?? 0), 0);
+  const fmt          = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
   const modeLabel: Record<string, string> = {
-    horror: "Horror",
-    shorts: "Shorts",
-    documentary: "Documentary",
-    reddit: "Reddit",
-    custom: "Custom",
-    docstudio: "Doc Studio",
+    horror: "Horror Mode", shorts: "Clip Shorts", documentary: "Documentary",
+    reddit: "Reddit Mode", custom: "Custom Mode", docstudio: "Doc Studio",
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        background: "rgba(5,0,18,0.98)",
-        display: "flex",
-        flexDirection: "column",
-        fontFamily: "'Inter', sans-serif",
-      }}
-    >
-      {/* ── Top bar ── */}
-      <div
-        style={{
-          padding: "14px 24px",
-          borderBottom: "1px solid rgba(255,255,255,0.07)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexShrink: 0,
-          background: "rgba(0,0,0,0.4)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
-              background: "linear-gradient(135deg,#a855f7,#ec4899)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 16,
-            }}
-          >
-            ✂️
-          </div>
-          <div>
-            <h2
-              style={{
-                fontWeight: 800,
-                fontSize: 17,
-                margin: 0,
-                color: "#f9fafb",
-              }}
-            >
-              Video Editor
-            </h2>
-            <p
-              style={{
-                fontSize: 11,
-                color: "#6b7280",
-                margin: 0,
-                marginTop: 1,
-              }}
-            >
-              {modeLabel[mode] ?? mode} · {clips.length} clips
-            </p>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          {replacing && (
-            <span style={{ fontSize: 12, color: "#c084fc" }}>
-              Uploading replacement…
-            </span>
-          )}
-          <button
-            onClick={onClose}
-            style={{
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              color: "#9ca3af",
-              borderRadius: 8,
-              padding: "8px 18px",
-              cursor: "pointer",
-              fontSize: 13,
-              fontWeight: 600,
-            }}
-          >
-            ✕ Close
-          </button>
-        </div>
-      </div>
+    <div style={{
+      position: "fixed", inset: 0, zIndex: 9999,
+      background: D.bg, display: "flex", flexDirection: "column",
+      fontFamily: "'Inter', system-ui, sans-serif", color: D.text,
+    }}>
 
-      {/* ── Body ── */}
-      <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
-        {/* ── Left: video preview ── */}
-        <div
+      {/* ══════════════════ TOP BAR ══════════════════ */}
+      <div style={{
+        height: 52, background: D.surface, borderBottom: `1px solid ${D.border}`,
+        display: "flex", alignItems: "center", padding: "0 16px", gap: 12, flexShrink: 0,
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{
+            width: 28, height: 28, borderRadius: 6,
+            background: "linear-gradient(135deg,#a855f7,#ec4899)",
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0,
+          }}>✂️</div>
+          <div>
+            <p style={{ margin: 0, fontSize: 13, fontWeight: 800, lineHeight: 1 }}>ClipForge Editor</p>
+            <p style={{ margin: 0, fontSize: 10, color: D.textMuted, lineHeight: 1, marginTop: 2 }}>{modeLabel[mode] ?? mode}</p>
+          </div>
+        </div>
+
+        <div style={{ width: 1, height: 24, background: D.border, flexShrink: 0 }} />
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 11, color: D.textMuted }}>
+          <span>{clips.length} clips</span>
+          <span>·</span>
+          <span>{fmt(totalDur)}</span>
+        </div>
+
+        <div style={{ flex: 1 }} />
+
+        {(replacing || addingScene) && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: D.accent }}>
+            <SpinnerInline /> {replacing ? "Replacing…" : "Adding scene…"}
+          </div>
+        )}
+
+        {/* Export button */}
+        <button
+          onClick={handleExport}
+          disabled={rendering || clips.length === 0}
           style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "24px 20px",
-            minWidth: 0,
-            gap: 16,
+            padding: "8px 18px", borderRadius: 8, border: "none",
+            background: rendering ? "rgba(59,130,246,0.3)" : D.accent,
+            color: "#fff", fontWeight: 700, fontSize: 13,
+            cursor: rendering ? "not-allowed" : "pointer",
+            display: "flex", alignItems: "center", gap: 7,
+            boxShadow: rendering ? "none" : "0 0 18px rgba(59,130,246,0.4)",
           }}
         >
+          {rendering ? (
+            <><SpinnerInline />{renderStatus?.progress ?? 0}%</>
+          ) : finalUrl ? "🎬 Re-export" : "🎬 Export"}
+        </button>
+
+        {finalUrl && !rendering && (
+          <a
+            href={finalUrl} download={`edited_${mode}_${jobId}.mp4`}
+            style={{
+              padding: "8px 16px", borderRadius: 8,
+              background: D.successDim, border: "1px solid rgba(34,197,94,0.3)",
+              color: D.success, fontWeight: 600, fontSize: 13, textDecoration: "none",
+              display: "flex", alignItems: "center", gap: 5,
+            }}
+          >⬇ Download</a>
+        )}
+
+        <button
+          onClick={onClose}
+          style={{
+            width: 30, height: 30, borderRadius: 6, border: `1px solid ${D.border}`,
+            background: D.elevated, color: D.textMuted, cursor: "pointer", fontSize: 14,
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}
+        >✕</button>
+      </div>
+
+      {/* ══════════════════ MAIN AREA ══════════════════ */}
+      <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+
+        {/* Preview pane */}
+        <div style={{
+          flex: 1, display: "flex", flexDirection: "column",
+          alignItems: "center", justifyContent: "center",
+          padding: "24px 20px", background: D.bg, minWidth: 0, gap: 12,
+        }}>
           {loading ? (
             <div style={{ textAlign: "center" }}>
-              <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  border: "3px solid rgba(168,85,247,0.2)",
-                  borderTopColor: "#a855f7",
-                  borderRadius: "50%",
-                  animation: "spin 0.8s linear infinite",
-                  margin: "0 auto 16px",
-                }}
-              />
-              <p style={{ color: "#6b7280", fontSize: 14 }}>Loading clips…</p>
+              <Spinner />
+              <p style={{ color: D.textMuted, fontSize: 12, marginTop: 12 }}>Loading clips…</p>
             </div>
           ) : fetchError ? (
             <div style={{ textAlign: "center" }}>
-              <p style={{ color: "#f87171", marginBottom: 12, fontSize: 14 }}>
-                {fetchError}
-              </p>
-              <button
-                onClick={fetchClips}
-                style={{
-                  color: "#a855f7",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  textDecoration: "underline",
-                  fontSize: 13,
-                }}
-              >
-                Retry
-              </button>
+              <p style={{ color: D.danger, fontSize: 13, marginBottom: 10 }}>{fetchError}</p>
+              <button onClick={fetchClips} style={{ color: D.accent, background: "none", border: "none", cursor: "pointer", textDecoration: "underline", fontSize: 12 }}>Retry</button>
             </div>
-          ) : clips.length === 0 ? (
-            <p style={{ color: "#6b7280", fontSize: 14 }}>
-              No clips found for this job.
-            </p>
           ) : previewSrc ? (
-            <div
-              style={{
-                width: "100%",
-                maxWidth: 340,
-                borderRadius: 16,
-                overflow: "hidden",
-                background: "#000",
-                boxShadow: finalUrl
-                  ? "0 0 50px rgba(168,85,247,0.35)"
-                  : "0 0 30px rgba(0,0,0,0.5)",
-              }}
-            >
+            <div style={{
+              width: "100%", maxWidth: 700, borderRadius: 12, overflow: "hidden",
+              background: "#000",
+              boxShadow: finalUrl ? `0 0 50px ${D.accentGlow}` : "0 8px 40px rgba(0,0,0,0.8)",
+              position: "relative",
+            }}>
+              {finalUrl && (
+                <div style={{
+                  position: "absolute", top: 10, left: 10, zIndex: 10,
+                  background: "rgba(34,197,94,0.92)", backdropFilter: "blur(4px)",
+                  color: "#fff", fontSize: 11, fontWeight: 700,
+                  padding: "4px 10px", borderRadius: 6, display: "flex", alignItems: "center", gap: 5,
+                }}>✓ Compiled Video</div>
+              )}
               <video
                 key={previewSrc}
                 src={previewSrc}
-                controls
-                playsInline
-                autoPlay={false}
-                style={{ width: "100%", display: "block", maxHeight: 560 }}
+                controls playsInline
+                style={{ width: "100%", display: "block", maxHeight: "52vh" }}
               />
-              {finalUrl && (
-                <div
-                  style={{
-                    padding: "12px 16px",
-                    background: "rgba(0,0,0,0.6)",
-                    display: "flex",
-                    gap: 8,
-                  }}
-                >
-                  <a
-                    href={finalUrl}
-                    download={`edited_${mode}_${jobId}.mp4`}
-                    style={{
-                      flex: 1,
-                      padding: "11px",
-                      borderRadius: 10,
-                      background: "linear-gradient(135deg,#a855f7,#ec4899)",
-                      color: "#fff",
-                      fontWeight: 700,
-                      fontSize: 13,
-                      textAlign: "center",
-                      textDecoration: "none",
-                      display: "block",
-                    }}
-                  >
-                    ⬇ Download Edited Video
-                  </a>
-                </div>
-              )}
+            </div>
+          ) : clips.length === 0 && !loading ? (
+            <div style={{ textAlign: "center" }}>
+              <p style={{ color: D.textMuted, fontSize: 32, marginBottom: 10 }}>🎬</p>
+              <p style={{ color: D.textMuted, fontSize: 13 }}>No clips found for this job</p>
             </div>
           ) : null}
 
-          {/* Render progress */}
+          {/* Progress bar */}
           {renderStatus?.running && (
-            <div style={{ textAlign: "center", width: "100%", maxWidth: 300 }}>
-              <p
-                style={{
-                  color: "#c084fc",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  marginBottom: 8,
-                }}
-              >
-                Re-rendering… {renderStatus.progress}%
-              </p>
-              <div
-                style={{
-                  height: 4,
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: 999,
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    height: "100%",
-                    background:
-                      "linear-gradient(90deg,#a855f7,#ec4899)",
-                    width: `${renderStatus.progress}%`,
-                    transition: "width 0.5s ease",
-                    borderRadius: 999,
-                  }}
-                />
+            <div style={{ width: "100%", maxWidth: 400 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5, fontSize: 11 }}>
+                <span style={{ color: D.textMuted }}>Exporting video…</span>
+                <span style={{ color: D.accent, fontWeight: 700 }}>{renderStatus.progress}%</span>
+              </div>
+              <div style={{ height: 3, background: D.elevated, borderRadius: 999, overflow: "hidden" }}>
+                <div style={{ height: "100%", background: D.accent, width: `${renderStatus.progress}%`, transition: "width 0.4s ease", borderRadius: 999 }} />
               </div>
             </div>
           )}
           {renderStatus?.error && !renderStatus.running && (
-            <p
-              style={{
-                color: "#f87171",
-                fontSize: 12,
-                textAlign: "center",
-                maxWidth: 300,
-              }}
-            >
-              Render error: {renderStatus.error}
-            </p>
+            <div style={{ background: D.dangerDim, border: "1px solid rgba(239,68,68,0.3)", borderRadius: 8, padding: "10px 14px", maxWidth: 400, width: "100%" }}>
+              <p style={{ color: D.danger, fontSize: 12, margin: 0 }}>⚠ {renderStatus.error}</p>
+            </div>
           )}
-          {finalUrl && !renderStatus?.running && (
-            <p
-              style={{
-                color: "#4ade80",
-                fontSize: 13,
-                fontWeight: 600,
-                textAlign: "center",
-              }}
-            >
-              ✓ Edited video ready! Preview above or download.
-            </p>
+          {finalUrl && !rendering && (
+            <p style={{ color: D.success, fontSize: 13, fontWeight: 600 }}>✓ Edited video is ready — preview above or download</p>
           )}
         </div>
 
-        {/* ── Right: clip timeline + trim panel ── */}
-        <div
-          style={{
-            width: "100%",
-            maxWidth: 350,
-            flexShrink: 0,
-            borderLeft: "1px solid rgba(255,255,255,0.07)",
-            display: "flex",
-            flexDirection: "column",
-            background: "rgba(0,0,0,0.2)",
-          }}
-        >
-          {/* Timeline header */}
-          <div
-            style={{
-              padding: "12px 14px",
-              borderBottom: "1px solid rgba(255,255,255,0.06)",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexShrink: 0,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 11,
-                color: "#9ca3af",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-              }}
-            >
-              Timeline ({clips.length})
-            </span>
-            <span style={{ fontSize: 10, color: "#4b5563" }}>
-              Drag to reorder
-            </span>
+        {/* ══ Properties panel ══ */}
+        <div style={{
+          width: 248, flexShrink: 0, background: D.surface,
+          borderLeft: `1px solid ${D.border}`, display: "flex", flexDirection: "column",
+        }}>
+          <div style={{ padding: "12px 14px", borderBottom: `1px solid ${D.border}` }}>
+            <p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase", letterSpacing: "0.08em" }}>Properties</p>
           </div>
 
-          {/* Clip list */}
-          <div
-            style={{
-              flex: 1,
-              overflowY: "auto",
-              padding: "8px 10px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 5,
-            }}
-          >
-            {clips.map((clip, i) => {
-              const isSelected = selectedIdx === i;
-              const isDragging = dragIdx === i;
-              const isDragOver = dragOverIdx === i && dragIdx !== null && dragIdx !== i;
-              return (
-                <div
-                  key={`${clip.index}-${clip.filename}-${i}`}
-                  draggable
-                  onDragStart={() => handleDragStart(i)}
-                  onDragOver={(e) => handleDragOver(e, i)}
-                  onDrop={(e) => handleDrop(e, i)}
-                  onDragEnd={handleDragEnd}
-                  onClick={() => {
-                    setSelectedIdx(i);
-                    setFinalUrl(null);
-                  }}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "8px 9px",
-                    borderRadius: 10,
-                    cursor: "grab",
-                    background: isSelected
-                      ? "rgba(168,85,247,0.15)"
-                      : isDragOver
-                      ? "rgba(168,85,247,0.08)"
-                      : "rgba(255,255,255,0.03)",
-                    border: `1px solid ${
-                      isSelected
-                        ? "rgba(168,85,247,0.45)"
-                        : isDragOver
-                        ? "rgba(168,85,247,0.25)"
-                        : "rgba(255,255,255,0.06)"
-                    }`,
-                    transition: "all 0.12s",
-                    opacity: isDragging ? 0.4 : 1,
-                    userSelect: "none",
-                  }}
-                >
-                  {/* Drag handle */}
-                  <span
-                    style={{
-                      color: "#374151",
-                      fontSize: 15,
-                      cursor: "grab",
-                      flexShrink: 0,
-                      lineHeight: 1,
-                    }}
-                  >
-                    ⠿
-                  </span>
+          <div style={{ flex: 1, overflowY: "auto", padding: "14px" }}>
+            {selectedClip ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                {/* Info */}
+                <div style={{ background: D.elevated, borderRadius: 8, padding: "10px 12px" }}>
+                  <p style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 700 }}>{selectedClip.label}</p>
+                  <p style={{ margin: 0, fontSize: 11, color: D.textMuted }}>
+                    {selectedClip.duration.toFixed(1)}s original
+                    {selectedClip.size > 0 ? ` · ${(selectedClip.size / 1024 / 1024).toFixed(1)} MB` : ""}
+                  </p>
+                </div>
 
-                  {/* Thumbnail */}
-                  <div
-                    style={{
-                      width: 52,
-                      height: 38,
-                      borderRadius: 6,
-                      overflow: "hidden",
-                      background: "#111",
-                      flexShrink: 0,
-                      position: "relative",
-                      border: "1px solid rgba(255,255,255,0.06)",
-                    }}
-                  >
-                    {clip.thumb ? (
-                      <img
-                        src={`${API}${clip.thumb}`}
-                        alt=""
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).style.display =
-                            "none";
-                        }}
-                      />
-                    ) : (
-                      <div
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: "#374151",
-                          fontSize: 11,
-                          fontWeight: 700,
-                        }}
-                      >
-                        {i + 1}
-                      </div>
-                    )}
-                    {/* Scene number badge */}
-                    <span
-                      style={{
-                        position: "absolute",
-                        bottom: 2,
-                        right: 2,
-                        background: "rgba(0,0,0,0.75)",
-                        color: "#fff",
-                        fontSize: 8,
-                        padding: "1px 3px",
-                        borderRadius: 3,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {i + 1}
+                {/* Trim controls */}
+                <div>
+                  <p style={{ margin: "0 0 10px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase", letterSpacing: "0.07em" }}>✂️ Trim</p>
+                  
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                      <label style={{ fontSize: 11, color: D.textMuted }}>Start</label>
+                      <span style={{ fontSize: 11, color: D.accent, fontWeight: 600 }}>{(selectedClip.trimStart ?? 0).toFixed(1)}s</span>
+                    </div>
+                    <input
+                      type="range" min="0" max={selectedClip.duration} step="0.1"
+                      value={selectedClip.trimStart ?? 0}
+                      onChange={e => updateTrim("trimStart", parseFloat(e.target.value))}
+                      style={{ width: "100%", accentColor: D.accent }}
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: 10 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                      <label style={{ fontSize: 11, color: D.textMuted }}>End</label>
+                      <span style={{ fontSize: 11, color: D.accent, fontWeight: 600 }}>{(selectedClip.trimEnd ?? selectedClip.duration).toFixed(1)}s</span>
+                    </div>
+                    <input
+                      type="range" min="0" max={selectedClip.duration} step="0.1"
+                      value={selectedClip.trimEnd ?? selectedClip.duration}
+                      onChange={e => updateTrim("trimEnd", parseFloat(e.target.value))}
+                      style={{ width: "100%", accentColor: D.accent }}
+                    />
+                  </div>
+
+                  <div style={{ background: D.accentDim, border: `1px solid rgba(59,130,246,0.2)`, borderRadius: 7, padding: "7px 10px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 11, color: D.textMuted }}>Trimmed</span>
+                    <span style={{ fontSize: 13, color: D.accent, fontWeight: 700 }}>
+                      {((selectedClip.trimEnd ?? selectedClip.duration) - (selectedClip.trimStart ?? 0)).toFixed(1)}s
                     </span>
                   </div>
+                </div>
 
-                  {/* Label + duration */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: isSelected ? "#e9d5ff" : "#d1d5db",
-                        margin: 0,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {clip.label}
-                    </p>
-                    {clip.duration > 0 && (
-                      <p
-                        style={{
-                          fontSize: 10,
-                          color: "#4b5563",
-                          margin: 0,
-                          marginTop: 1,
-                        }}
-                      >
-                        {clip.trimStart !== undefined && clip.trimEnd !== undefined
-                          ? (clip.trimEnd - clip.trimStart).toFixed(1)
-                          : clip.duration.toFixed(1)}s
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Up/Down + Replace + Remove */}
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 2,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <div style={{ display: "flex", gap: 2 }}>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          moveClip(i, i - 1);
-                        }}
-                        disabled={i === 0}
-                        title="Move up"
-                        style={{
-                          width: 20,
-                          height: 18,
-                          borderRadius: 4,
-                          background: "rgba(255,255,255,0.06)",
-                          border: "none",
-                          color: i === 0 ? "#1f2937" : "#9ca3af",
-                          cursor: i === 0 ? "not-allowed" : "pointer",
-                          fontSize: 10,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          moveClip(i, i + 1);
-                        }}
-                        disabled={i === clips.length - 1}
-                        title="Move down"
-                        style={{
-                          width: 20,
-                          height: 18,
-                          borderRadius: 4,
-                          background: "rgba(255,255,255,0.06)",
-                          border: "none",
-                          color:
-                            i === clips.length - 1 ? "#1f2937" : "#9ca3af",
-                          cursor:
-                            i === clips.length - 1
-                              ? "not-allowed"
-                              : "pointer",
-                          fontSize: 10,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        ↓
-                      </button>
-                    </div>
-                    <div style={{ display: "flex", gap: 2 }}>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleReplaceClick(i);
-                        }}
-                        title="Replace with your own clip"
-                        style={{
-                          width: 20,
-                          height: 18,
-                          borderRadius: 4,
-                          background: "rgba(99,102,241,0.15)",
-                          border: "none",
-                          color: "#818cf8",
-                          cursor: "pointer",
-                          fontSize: 9,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        ⇄
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeClip(i);
-                        }}
-                        title="Remove this clip"
-                        style={{
-                          width: 20,
-                          height: 18,
-                          borderRadius: 4,
-                          background: "rgba(239,68,68,0.12)",
-                          border: "none",
-                          color: "#f87171",
-                          cursor: "pointer",
-                          fontSize: 11,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        ✕
-                      </button>
-                    </div>
+                {/* Reorder */}
+                <div>
+                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase", letterSpacing: "0.07em" }}>Reorder</p>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button
+                      onClick={() => moveClip(selectedIdx, selectedIdx - 1)}
+                      disabled={selectedIdx === 0}
+                      style={btnStyle(selectedIdx === 0)}
+                    >↑ Move Up</button>
+                    <button
+                      onClick={() => moveClip(selectedIdx, selectedIdx + 1)}
+                      disabled={selectedIdx === clips.length - 1}
+                      style={btnStyle(selectedIdx === clips.length - 1)}
+                    >↓ Move Down</button>
                   </div>
                 </div>
-              );
-            })}
-            {clips.length === 0 && !loading && (
-              <p
-                style={{
-                  fontSize: 12,
-                  color: "#4b5563",
-                  textAlign: "center",
-                  marginTop: 20,
-                }}
-              >
-                All clips removed
-              </p>
+
+                {/* Actions */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <button
+                    onClick={() => { setReplaceIdx(selectedIdx); replaceRef.current?.click(); }}
+                    style={{
+                      padding: "9px 12px", borderRadius: 7, border: `1px solid ${D.border}`,
+                      background: D.elevated, color: D.text, fontSize: 12, fontWeight: 600,
+                      cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                    }}
+                  >⇄ Replace Clip</button>
+                  <button
+                    onClick={() => removeClip(selectedIdx)}
+                    style={{
+                      padding: "9px 12px", borderRadius: 7, border: "1px solid rgba(239,68,68,0.25)",
+                      background: D.dangerDim, color: D.danger, fontSize: 12, fontWeight: 600,
+                      cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                    }}
+                  >🗑 Remove Clip</button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", paddingTop: 24 }}>
+                <p style={{ color: D.textDim, fontSize: 13 }}>Select a clip<br />to edit its properties</p>
+              </div>
             )}
           </div>
 
-          {/* Trim panel for selected clip */}
-          {selectedClip && (
-            <div
-              style={{
-                padding: "12px",
-                borderTop: "1px solid rgba(255,255,255,0.06)",
-                background: "rgba(255,255,255,0.02)",
-              }}
-            >
-              <p
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: "#9ca3af",
-                  textTransform: "uppercase",
-                  margin: "0 0 8px",
-                  letterSpacing: "0.06em",
-                }}
-              >
-                Trim Clip
-              </p>
-              <div style={{ display: "flex", gap: 6, marginBottom: 8, fontSize: 11, color: "#9ca3af" }}>
-                <div style={{ flex: 1 }}>
-                  <label style={{ display: "block", fontSize: 10, color: "#6b7280", marginBottom: 2 }}>Start</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max={selectedClip.duration}
-                    step="0.1"
-                    value={selectedClip.trimStart ?? 0}
-                    onChange={(e) => {
-                      const val = Math.max(0, Math.min(parseFloat(e.target.value) || 0, selectedClip.duration));
-                      setClips((prev) =>
-                        prev.map((c, i) =>
-                          i === selectedIdx
-                            ? { ...c, trimStart: val, trimEnd: Math.max(val, c.trimEnd ?? c.duration) }
-                            : c
-                        )
-                      );
-                      setFinalUrl(null);
-                    }}
-                    style={{
-                      width: "100%",
-                      background: "rgba(0,0,0,0.5)",
-                      border: "1px solid rgba(255,255,255,0.1)",
-                      borderRadius: 6,
-                      color: "#d1d5db",
-                      padding: "5px 6px",
-                      fontSize: 11,
-                    }}
-                  />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <label style={{ display: "block", fontSize: 10, color: "#6b7280", marginBottom: 2 }}>End</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max={selectedClip.duration}
-                    step="0.1"
-                    value={selectedClip.trimEnd ?? selectedClip.duration}
-                    onChange={(e) => {
-                      const val = Math.max(0, Math.min(parseFloat(e.target.value) || selectedClip.duration, selectedClip.duration));
-                      setClips((prev) =>
-                        prev.map((c, i) =>
-                          i === selectedIdx
-                            ? { ...c, trimEnd: val, trimStart: Math.min(c.trimStart ?? 0, val) }
-                            : c
-                        )
-                      );
-                      setFinalUrl(null);
-                    }}
-                    style={{
-                      width: "100%",
-                      background: "rgba(0,0,0,0.5)",
-                      border: "1px solid rgba(255,255,255,0.1)",
-                      borderRadius: 6,
-                      color: "#d1d5db",
-                      padding: "5px 6px",
-                      fontSize: 11,
-                    }}
-                  />
-                </div>
-              </div>
-              <div style={{ fontSize: 9, color: "#4b5563", textAlign: "center" }}>
-                {((selectedClip.trimEnd ?? selectedClip.duration) - (selectedClip.trimStart ?? 0)).toFixed(1)}s
-              </div>
+          {/* Summary footer */}
+          <div style={{ padding: "10px 14px", borderTop: `1px solid ${D.border}`, background: D.elevated }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
+              <span style={{ color: D.textMuted }}>{clips.length} clips</span>
+              <span style={{ color: D.text, fontWeight: 600 }}>{fmt(totalDur)} total</span>
             </div>
-          )}
-
-          {/* Bottom: render button */}
-          <div
-            style={{
-              padding: "12px",
-              borderTop: "1px solid rgba(255,255,255,0.06)",
-              flexShrink: 0,
-            }}
-          >
-            <div
-              style={{
-                fontSize: 11,
-                color: "#4b5563",
-                marginBottom: 8,
-                textAlign: "center",
-              }}
-            >
-              {clips.length} clip{clips.length !== 1 ? "s" : ""} ·{" "}
-              {clips.reduce((acc, c) => acc + ((c.trimEnd ?? c.duration) - (c.trimStart ?? 0)), 0).toFixed(1)}s total
-            </div>
-            <button
-              onClick={handleRerender}
-              disabled={rendering || clips.length === 0}
-              style={{
-                width: "100%",
-                padding: "12px",
-                borderRadius: 12,
-                background:
-                  rendering || clips.length === 0
-                    ? "rgba(168,85,247,0.25)"
-                    : "linear-gradient(135deg,#a855f7,#ec4899)",
-                color:
-                  rendering || clips.length === 0 ? "#6b7280" : "#fff",
-                fontWeight: 700,
-                fontSize: 14,
-                border: "none",
-                cursor:
-                  rendering || clips.length === 0
-                    ? "not-allowed"
-                    : "pointer",
-                transition: "all 0.2s",
-              }}
-            >
-              {rendering ? "Rendering…" : "🎬 Compile & Re-render"}
-            </button>
-            {finalUrl && !rendering && (
-              <p
-                style={{
-                  textAlign: "center",
-                  fontSize: 11,
-                  color: "#4ade80",
-                  marginTop: 6,
-                  fontWeight: 600,
-                }}
-              >
-                ✓ New video ready
-              </p>
-            )}
           </div>
         </div>
       </div>
 
-      {/* Hidden file input for clip replacement */}
-      <input
-        ref={replaceInputRef}
-        type="file"
-        accept="video/*,.mp4"
-        style={{ display: "none" }}
-        onChange={handleReplaceFile}
-      />
+      {/* ══════════════════ TIMELINE ══════════════════ */}
+      <div style={{
+        height: 148, background: D.surface, borderTop: `1px solid ${D.border}`,
+        display: "flex", flexDirection: "column", flexShrink: 0,
+      }}>
+        {/* Timeline header bar */}
+        <div style={{
+          height: 28, background: D.elevated,
+          borderBottom: `1px solid ${D.border}`,
+          display: "flex", alignItems: "center", padding: "0 14px", gap: 12,
+        }}>
+          <span style={{ fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase", letterSpacing: "0.07em" }}>Timeline</span>
+          <span style={{ fontSize: 9, color: D.textDim }}>drag to reorder · click to select · hover to delete</span>
+          <div style={{ flex: 1 }} />
+          <span style={{ fontSize: 10, color: D.textMuted }}>{fmt(totalDur)}</span>
+        </div>
+
+        {/* Filmstrip */}
+        <div style={{
+          flex: 1, overflowX: "auto", overflowY: "hidden",
+          display: "flex", alignItems: "center",
+          padding: "8px 14px", gap: 5,
+        }}>
+          {loading && <p style={{ color: D.textMuted, fontSize: 12 }}>Loading…</p>}
+
+          {clips.map((clip, i) => {
+            const isSelected   = i === selectedIdx;
+            const isDragging   = dragIdx === i;
+            const isDragOver   = dragOverIdx === i && dragIdx !== null && dragIdx !== i;
+            const clipDur      = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
+            const w            = Math.max(88, Math.min(160, clipDur * 18));
+            return (
+              <div
+                key={`${clip.index}-${i}`}
+                draggable
+                onDragStart={() => handleDragStart(i)}
+                onDragOver={e => handleDragOver(e, i)}
+                onDrop={e => handleDrop(e, i)}
+                onDragEnd={handleDragEnd}
+                onClick={() => { setSelectedIdx(i); setFinalUrl(null); }}
+                style={{
+                  flexShrink: 0, width: w, height: 90,
+                  borderRadius: 8, overflow: "hidden",
+                  background: D.card,
+                  border: `2px solid ${isSelected ? D.accent : isDragOver ? "rgba(59,130,246,0.4)" : D.border}`,
+                  cursor: "grab", position: "relative",
+                  opacity: isDragging ? 0.35 : 1,
+                  transition: "border-color 0.1s, box-shadow 0.1s",
+                  boxShadow: isSelected ? `0 0 0 1px ${D.accent}, 0 0 16px ${D.accentGlow}` : "none",
+                  userSelect: "none",
+                }}
+              >
+                {/* Thumbnail */}
+                <div style={{ height: 62, background: "#0d0d0d", position: "relative", overflow: "hidden" }}>
+                  {clip.thumb ? (
+                    <img
+                      src={`${API}${clip.thumb}`} alt=""
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                      onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                    />
+                  ) : (
+                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: D.textDim, fontSize: 18 }}>🎬</div>
+                  )}
+                  {isSelected && <div style={{ position: "absolute", inset: 0, background: "rgba(59,130,246,0.1)", pointerEvents: "none" }} />}
+                  {/* Trim indicators */}
+                  {(clip.trimStart ?? 0) > 0 && (
+                    <div style={{ position: "absolute", top: 0, left: 0, bottom: 0, width: `${((clip.trimStart ?? 0) / clip.duration) * 100}%`, background: "rgba(0,0,0,0.55)", borderRight: "2px solid #f59e0b" }} />
+                  )}
+                  {(clip.trimEnd ?? clip.duration) < clip.duration && (
+                    <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: `${((clip.duration - (clip.trimEnd ?? clip.duration)) / clip.duration) * 100}%`, background: "rgba(0,0,0,0.55)", borderLeft: "2px solid #f59e0b" }} />
+                  )}
+                  {/* Duration badge */}
+                  <div style={{ position: "absolute", bottom: 2, right: 3, background: "rgba(0,0,0,0.8)", color: "#fff", fontSize: 8, padding: "1px 4px", borderRadius: 3, fontWeight: 700 }}>
+                    {clipDur.toFixed(1)}s
+                  </div>
+                  {/* Remove button (shows on hover via opacity set on clip card hover) */}
+                  <button
+                    onClick={e => { e.stopPropagation(); removeClip(i); }}
+                    className="clip-remove-btn"
+                    style={{
+                      position: "absolute", top: 3, left: 3,
+                      width: 16, height: 16, borderRadius: 4,
+                      background: "rgba(239,68,68,0.9)", border: "none",
+                      color: "#fff", cursor: "pointer", fontSize: 9,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      opacity: isSelected ? 1 : 0, transition: "opacity 0.15s",
+                    }}
+                  >✕</button>
+                </div>
+                {/* Label row */}
+                <div style={{ height: 28, display: "flex", alignItems: "center", padding: "0 6px" }}>
+                  <span style={{
+                    fontSize: 9, color: isSelected ? D.accent : D.textMuted,
+                    fontWeight: isSelected ? 700 : 400,
+                    overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%",
+                  }}>
+                    {clip.label}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Add Scene button */}
+          {!loading && (
+            <div
+              onClick={() => addSceneRef.current?.click()}
+              style={{
+                flexShrink: 0, width: 88, height: 90, borderRadius: 8,
+                border: `2px dashed ${addingScene ? D.accent : "rgba(255,255,255,0.12)"}`,
+                display: "flex", flexDirection: "column",
+                alignItems: "center", justifyContent: "center",
+                cursor: "pointer", gap: 5,
+                transition: "all 0.18s",
+                background: addingScene ? D.accentDim : "transparent",
+              }}
+              onMouseEnter={e => {
+                const el = e.currentTarget as HTMLElement;
+                el.style.borderColor = D.accent;
+                el.style.background = D.accentDim;
+              }}
+              onMouseLeave={e => {
+                const el = e.currentTarget as HTMLElement;
+                el.style.borderColor = "rgba(255,255,255,0.12)";
+                el.style.background = "transparent";
+              }}
+            >
+              {addingScene ? (
+                <SpinnerInline />
+              ) : (
+                <>
+                  <span style={{ fontSize: 22, color: D.textMuted, lineHeight: 1 }}>+</span>
+                  <span style={{ fontSize: 9, color: D.textMuted, textAlign: "center", lineHeight: 1.4 }}>Add<br />Scene</span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Hidden file inputs */}
+      <input ref={replaceRef} type="file" accept="video/*,.mp4" style={{ display: "none" }} onChange={handleReplaceFile} />
+      <input ref={addSceneRef} type="file" accept="video/*,.mp4" style={{ display: "none" }} onChange={handleAddScene} />
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
+        input[type="range"] { -webkit-appearance: none; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #3b82f6; cursor: pointer; box-shadow: 0 0 6px rgba(59,130,246,0.5); }
+        input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #3b82f6; cursor: pointer; border: none; }
       `}</style>
     </div>
   );
+}
+
+function Spinner() {
+  return (
+    <div style={{ width: 32, height: 32, border: "3px solid rgba(59,130,246,0.15)", borderTopColor: "#3b82f6", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+  );
+}
+
+function SpinnerInline() {
+  return (
+    <div style={{ width: 14, height: 14, border: "2px solid rgba(59,130,246,0.2)", borderTopColor: "#3b82f6", borderRadius: "50%", animation: "spin 0.7s linear infinite", display: "inline-block" }} />
+  );
+}
+
+function btnStyle(disabled: boolean): React.CSSProperties {
+  return {
+    flex: 1, padding: "7px 6px", borderRadius: 6, border: `1px solid ${disabled ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.1)"}`,
+    background: disabled ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.06)",
+    color: disabled ? "#374151" : "#9ca3af", fontSize: 11, fontWeight: 600,
+    cursor: disabled ? "not-allowed" : "pointer",
+  };
 }

@@ -1147,6 +1147,52 @@ async def editor_replace_clip(
     return JSONResponse({"ok": True})
 
 
+@app.post("/api/editor/{mode}/{job_id}/add-clip")
+async def editor_add_clip(mode: str, job_id: str, file: UploadFile = File(...)):
+    """Add a new clip (user upload) to the job directory and append to clip list."""
+    if mode not in _EDITOR_MODE_DIRS:
+        return JSONResponse({"error": "Unknown mode"}, status_code=400)
+    base: Path = _EDITOR_MODE_DIRS[mode]()
+    job_dir = base / job_id
+    if not job_dir.exists():
+        return JSONResponse({"error": "Job not found"}, status_code=404)
+
+    # Count existing clips to determine next index
+    existing_clips = sorted(job_dir.glob("*.mp4"))
+    next_idx = len(existing_clips)
+
+    # Use a safe filename based on mode convention
+    if mode == "horror":
+        filename = f"clip_{next_idx}.mp4"
+    elif mode == "documentary":
+        filename = f"scene_{next_idx + 1}_clip.mp4"
+    elif mode == "docstudio":
+        filename = f"seg_{next_idx:04d}_user.mp4"
+    elif mode == "custom":
+        filename = f"clip_{next_idx:02d}.mp4"
+    else:
+        filename = f"user_clip_{next_idx}.mp4"
+
+    target = job_dir / filename
+    # Avoid overwriting — bump index until free
+    bump = 0
+    while target.exists():
+        bump += 1
+        stem = Path(filename).stem
+        target = job_dir / f"{stem}_{bump}.mp4"
+    filename = target.name
+
+    content = await file.read()
+    target.write_bytes(content)
+
+    # Invalidate thumbnail cache for new clip
+    thumb = job_dir / f"_thumb_{target.stem}.jpg"
+    if thumb.exists():
+        thumb.unlink()
+
+    return JSONResponse({"ok": True, "filename": filename})
+
+
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 5000))
