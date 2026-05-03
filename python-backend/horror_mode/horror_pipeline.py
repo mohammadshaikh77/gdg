@@ -70,22 +70,30 @@ def _call_gemini(prompt: str) -> str:
 
 def _generate_script(topic: str) -> List[Dict]:
     """6 scenes → ~50 sec YouTube Short."""
-    prompt = f"""You are a master horror narrator for YouTube Shorts.
-Write a horror story about: "{topic}"
+    prompt = f"""You are a master horror story narrator for YouTube Shorts.
+Write a flowing, connected horror STORY about: "{topic}"
 
 STRICT RULES:
 - EXACTLY 6 scenes, no more
-- Each scene_text = 1-2 SHORT punchy sentences (8-12 words max per sentence)
-- Total read-aloud time must be under 50 seconds
-- Escalate: Hook → Dread → Twist → Terror → Peak → Chilling End
-- Make it VISCERAL, ATMOSPHERIC, SPECIFIC
+- Each scene_text must FLOW into the next — write like a storyteller, not bullet points
+- Use connective storytelling language: "It started when...", "That's when she noticed...", "Nobody believed him until...", "What they found next...", "The last thing he saw was..."
+- Each scene = 2-3 sentences that feel like one continuous story being told
+- Total read-aloud time under 55 seconds
+- Story arc: Hook (set the scene) → Rising Dread → First Sign → Twist → Climax → Chilling Ending
+- Write in second or third person — immersive and specific
+- The sentences must CONNECT to each other across scenes — read as one seamless story
+
+GOOD EXAMPLE (Bunny Man):
+Scene 1: "It started years ago — an escaped patient, hiding in the woods, wearing a torn rabbit costume. Nobody knew what he wanted. Until the scratching began."
+Scene 2: "Soft at first. Slow. Deliberate. People would wake up to find their car doors clawed — but no footprints in the mud around them."
+Scene 3: "Then came the sound of metal dragging across the road. An axe. And if you stopped to look — you were already too late."
 
 Return ONLY valid JSON — no markdown fences, no extra text:
 [
   {{
     "scene_number": 1,
-    "scene_text": "Short intense sentence. Maybe one more.",
-    "image_prompt": "ultra-detailed horror scene description for image AI"
+    "scene_text": "Flowing story sentences that connect to the next scene.",
+    "image_prompt": "eerie horror scene description for image AI — visible, atmospheric, not pitch black"
   }}
 ]"""
     raw = _call_gemini(prompt).strip()
@@ -101,10 +109,10 @@ Return ONLY valid JSON — no markdown fences, no extra text:
 def _fetch_image(prompt: str, out_path: Path, seed: int = 42):
     """Download a 720×1280 horror image. Sequential retries with backoff."""
     full_prompt = (
-        f"dark horror cinematic photography, {prompt}, "
-        "dramatic shadows, volumetric fog, high contrast, "
-        "photorealistic, 4k, terrifying atmosphere, "
-        "deep blacks, blood red highlights"
+        f"eerie horror cinematic scene, {prompt}, "
+        "atmospheric misty lighting, visible details, moody color palette, "
+        "photorealistic, 4k, creepy atmosphere, "
+        "soft ambient light, desaturated tones, subtle fog, cinematic framing"
     )
     encoded = urllib.parse.quote(full_prompt)
     base_url = "https://image.pollinations.ai/prompt/"
@@ -147,29 +155,39 @@ def _fallback_image(caption: str, out_path: Path, idx: int):
     ], timeout=30)
 
 
-# ─── Step 3: Possessed voice ──────────────────────────────────────────────────
+# ─── Step 3: Child horror voice ───────────────────────────────────────────────
 
 def _generate_possessed_voice(text: str, out_path: Path):
-    """gTTS → FFmpeg horror FX: pitch-down + echo + tremolo + lowpass."""
-    raw_mp3 = out_path.with_suffix(".raw.mp3")
-    # Generate normal voice first
-    tts = gTTS(text=text, lang="en", slow=False, tld="com")
-    tts.save(str(raw_mp3))
+    """edge-tts child voice (AnaNeural) + eerie reverb/breathiness FX."""
+    import asyncio
 
-    # Apply possessed audio chain:
-    # 1. asetrate: lowers pitch by resampling
-    # 2. aresample: restore sample rate
-    # 3. atempo: slow it down slightly (creepier)
-    # 4. aecho: add ghost echo/reverb
-    # 5. tremolo: wobble effect
-    # 6. lowpass: cut highs = muffled otherworldly tone
+    raw_mp3 = out_path.with_suffix(".raw.mp3")
+
+    async def _synth():
+        import edge_tts
+        communicate = edge_tts.Communicate(
+            text=text,
+            voice="en-US-AnaNeural",
+            rate="-8%",    # slight slow-down = more unsettling
+            pitch="+0Hz",  # keep natural child pitch
+        )
+        await communicate.save(str(raw_mp3))
+
+    try:
+        asyncio.run(_synth())
+    except Exception:
+        # fallback to gTTS high-pitch
+        tts = gTTS(text=text, lang="en", slow=False, tld="com.au")
+        tts.save(str(raw_mp3))
+
+    # Apply child-horror FX:
+    # 1. aecho: ghostly reverb/room feel
+    # 2. highpass: remove deep bass so it stays bright & child-like
+    # 3. slight chorus: eerie doubling effect
     audio_filter = (
-        "asetrate=44100*0.82,"
-        "aresample=44100,"
-        "atempo=0.92,"
-        "aecho=0.75:0.85:90:0.3,"
-        "tremolo=f=3.5:d=0.25,"
-        "lowpass=f=5000"
+        "aecho=0.6:0.7:60:0.2,"
+        "highpass=f=180,"
+        "volume=1.3"
     )
     result = _run([
         "ffmpeg", "-y", "-i", str(raw_mp3),
@@ -179,8 +197,8 @@ def _generate_possessed_voice(text: str, out_path: Path):
     ], timeout=60)
     raw_mp3.unlink(missing_ok=True)
     if not out_path.exists() or out_path.stat().st_size < 1000:
-        # fallback: just use unprocessed voice
-        tts2 = gTTS(text=text, lang="en", slow=True, tld="co.uk")
+        # fallback: raw edge-tts output
+        tts2 = gTTS(text=text, lang="en", slow=False, tld="com.au")
         tts2.save(str(out_path))
 
 
@@ -254,14 +272,14 @@ def _make_scene_clip(
             f"drawtext=text='{line}':{dt_common}:y=h-{y_pos}"
         )
 
-    # Horror color grade: desaturate + boost contrast + faint red tint
+    # Horror color grade: atmospheric but VISIBLE — not too dark
     vf_parts = [
         "scale=720:1280:force_original_aspect_ratio=increase",
         "crop=720:1280",
         f"zoompan=z='{zoom_expr}':x='{x_expr}':y='{y_expr}':d={total_frames}:s=720x1280",
         "fps=25",
-        "eq=contrast=1.2:brightness=-0.04:saturation=0.6:gamma_r=1.05:gamma_b=0.92",
-        "vignette=PI/4",
+        "eq=contrast=1.1:brightness=0.04:saturation=0.72:gamma_r=1.04:gamma_b=0.95",
+        "vignette=PI/5",
         f"fade=t=in:st=0:d=0.4:color=black",
     ] + drawtext_filters
 
