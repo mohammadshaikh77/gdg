@@ -67,27 +67,66 @@ export default function DocCustomMode() {
   const [chapterTitles, setChapterTitles] = useState<Record<string, string>>({});
   const [musicStyle, setMusicStyle]     = useState("none");
   const [musicVolume, setMusicVolume]   = useState(0.28);
-  const [previewPlaying, setPreviewPlaying] = useState<string | null>(null);
-  const [previewLoading, setPreviewLoading] = useState<string | null>(null);
+  const [previewPlaying, setPreviewPlaying]     = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading]     = useState<string | null>(null);
+  const [voicePlaying, setVoicePlaying]         = useState<string | null>(null);
+  const [voiceLoading, setVoiceLoading]         = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => () => { audioRef.current?.pause(); }, []);
 
-  const playPreview = useCallback((style: string) => {
+  const _playAudio = useCallback((
+    url: string,
+    id: string,
+    setPlaying: (v: string | null) => void,
+    setLoading: (v: string | null) => void,
+    currentPlaying: string | null,
+    clearOther: () => void,
+  ) => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
-      if (previewPlaying === style) { setPreviewPlaying(null); return; }
+      if (currentPlaying === id) { setPlaying(null); return; }
     }
-    setPreviewLoading(style);
-    const audio = new Audio(`${API}/api/doc-custom/music-preview/${style}`);
+    clearOther();
+    setLoading(id);
+    const audio = new Audio(url);
     audioRef.current = audio;
     audio.volume = 0.85;
-    audio.oncanplaythrough = () => { setPreviewLoading(null); setPreviewPlaying(style); };
-    audio.onended = () => setPreviewPlaying(null);
-    audio.onerror = () => { setPreviewLoading(null); setPreviewPlaying(null); };
-    audio.play().catch(() => { setPreviewLoading(null); setPreviewPlaying(null); });
-  }, [previewPlaying]);
+    audio.oncanplaythrough = () => { setLoading(null); setPlaying(id); };
+    audio.onended = () => setPlaying(null);
+    audio.onerror = () => { setLoading(null); setPlaying(null); };
+    audio.play().catch(() => { setLoading(null); setPlaying(null); });
+  }, []);
+
+  const playMusicPreview = useCallback((style: string) => {
+    _playAudio(
+      `${API}/api/doc-custom/music-preview/${style}`,
+      style,
+      setPreviewPlaying,
+      setPreviewLoading,
+      previewPlaying,
+      () => setVoicePlaying(null),
+    );
+  }, [_playAudio, previewPlaying]);
+
+  const playVoicePreview = useCallback((voiceId: string) => {
+    _playAudio(
+      `${API}/api/doc-custom/voice-preview/${voiceId}`,
+      voiceId,
+      setVoicePlaying,
+      setVoiceLoading,
+      voicePlaying,
+      () => setPreviewPlaying(null),
+    );
+  }, [_playAudio, voicePlaying]);
+
+  const stopAll = useCallback(() => {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    setPreviewPlaying(null);
+    setVoicePlaying(null);
+  }, []);
   const [showIntro, setShowIntro]     = useState(false);
   const [introTitle, setIntroTitle]   = useState("");
   const [introSub, setIntroSub]       = useState("");
@@ -319,21 +358,80 @@ export default function DocCustomMode() {
           <div style={{ ...card, marginBottom: 24 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
               <div style={{ width: 28, height: 28, borderRadius: "50%", background: grad, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>3</div>
-              <h2 style={{ fontSize: 17, fontWeight: 700 }}>Narrator Voice</h2>
+              <div>
+                <h2 style={{ fontSize: 17, fontWeight: 700 }}>Narrator Voice</h2>
+                <p style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}>Click ▶ to hear a sample before choosing</p>
+              </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(240px,1fr))", gap: 10 }}>
-              {VOICE_OPTIONS.map(opt => (
-                <button key={opt.value} onClick={() => setVoice(opt.value)} style={{
-                  padding: "12px 16px", borderRadius: 12,
-                  border: `1px solid ${voice === opt.value ? "#06b6d4" : "rgba(255,255,255,0.08)"}`,
-                  background: voice === opt.value ? "rgba(6,182,212,0.15)" : "transparent",
-                  color: voice === opt.value ? "#22d3ee" : "#9ca3af",
-                  cursor: "pointer", fontWeight: 600, fontSize: 13, textAlign: "left", transition: "all 0.15s",
-                }}>
-                  {opt.label}
-                </button>
-              ))}
+              {VOICE_OPTIONS.map(opt => {
+                const isSelected = voice === opt.value;
+                const isPlaying  = voicePlaying === opt.value;
+                const isLoading  = voiceLoading === opt.value;
+                return (
+                  <div key={opt.value} style={{
+                    borderRadius: 12,
+                    border: `1px solid ${isSelected ? "#06b6d4" : "rgba(255,255,255,0.08)"}`,
+                    background: isSelected ? "rgba(6,182,212,0.15)" : "transparent",
+                    transition: "all 0.15s",
+                    overflow: "hidden",
+                  }}>
+                    {/* Top row — click to select */}
+                    <button onClick={() => setVoice(opt.value)} style={{
+                      width: "100%", padding: "12px 16px",
+                      background: "none", border: "none", cursor: "pointer",
+                      color: isSelected ? "#22d3ee" : "#9ca3af",
+                      fontWeight: 700, fontSize: 13, textAlign: "left",
+                      display: "flex", alignItems: "center", justifyContent: "space-between",
+                    }}>
+                      <span>{opt.label}</span>
+                      {isSelected && <span style={{ fontSize: 10, color: "#06b6d4", fontWeight: 700 }}>✓ SELECTED</span>}
+                    </button>
+
+                    {/* Bottom row — preview button */}
+                    <button
+                      onClick={() => playVoicePreview(opt.value)}
+                      style={{
+                        width: "100%", padding: "7px 16px",
+                        background: isPlaying ? "rgba(239,68,68,0.08)" : "rgba(6,182,212,0.05)",
+                        border: "none",
+                        borderTop: `1px solid ${isPlaying ? "rgba(239,68,68,0.25)" : "rgba(255,255,255,0.05)"}`,
+                        color: isPlaying ? "#f87171" : "#4b9eba",
+                        fontSize: 12, fontWeight: 600, cursor: "pointer",
+                        display: "flex", alignItems: "center", gap: 6,
+                        transition: "all 0.15s",
+                      }}
+                    >
+                      {isLoading ? (
+                        <>
+                          <span style={{ display: "inline-block", width: 9, height: 9, borderRadius: "50%", border: "2px solid #22d3ee", borderTopColor: "transparent", animation: "spin 0.7s linear infinite" }} />
+                          Generating sample…
+                        </>
+                      ) : isPlaying ? (
+                        <>■ Stop preview</>
+                      ) : (
+                        <>▶ Hear this voice</>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
+
+            {/* Voice now-playing banner */}
+            {voicePlaying && (
+              <div style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(6,182,212,0.06)", border: "1px solid rgba(6,182,212,0.18)", borderRadius: 10, padding: "9px 14px", marginTop: 12 }}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 16 }}>
+                  {[0.6,1,0.7,0.9,0.5,0.8,0.65].map((h, i) => (
+                    <div key={i} style={{ width: 3, borderRadius: 2, background: "#06b6d4", height: `${h * 100}%`, animation: `eq${i % 3} 0.6s ease-in-out infinite alternate` }} />
+                  ))}
+                </div>
+                <span style={{ fontSize: 13, color: "#22d3ee", fontWeight: 600 }}>
+                  Now playing: {VOICE_OPTIONS.find(v => v.value === voicePlaying)?.label}
+                </span>
+                <button onClick={stopAll} style={{ marginLeft: "auto", background: "none", border: "none", color: "#f87171", cursor: "pointer", fontSize: 12, fontWeight: 700 }}>■ Stop</button>
+              </div>
+            )}
           </div>
 
           {/* Step 4: Chapter Titles (optional) */}
@@ -474,7 +572,7 @@ export default function DocCustomMode() {
                     {/* Preview button — only for music styles, not "No Music" */}
                     {canPreview && (
                       <button
-                        onClick={e => { e.stopPropagation(); playPreview(opt.value); }}
+                        onClick={e => { e.stopPropagation(); playMusicPreview(opt.value); }}
                         title={isPlaying ? "Stop preview" : "Preview 15 seconds"}
                         style={{
                           marginTop: 10, width: "100%", padding: "6px 0", borderRadius: 8,

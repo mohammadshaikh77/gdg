@@ -21,6 +21,20 @@ from doc_custom_mode.music_generator import generate_music, STYLES as MUSIC_STYL
 MUSIC_PREVIEW_DIR = Path("/tmp/clipforge_music_previews")
 MUSIC_PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
+VOICE_PREVIEW_DIR = Path("/tmp/clipforge_voice_previews")
+VOICE_PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+
+VOICE_MAP = {
+    "narrator":  ("en-US-GuyNeural",          "+0%", "-4Hz"),
+    "deep_male": ("en-US-ChristopherNeural",  "+5%", "-8Hz"),
+    "female":    ("en-US-JennyNeural",        "+5%", "+0Hz"),
+    "british":   ("en-GB-RyanNeural",         "+5%", "-4Hz"),
+}
+_VOICE_PREVIEW_SCRIPT = (
+    "Hello. I will be narrating your documentary today. "
+    "This is exactly how your story will sound, with my voice reading every word of your script."
+)
+
 app = FastAPI(title="ClipForge API", root_path="/proc")
 
 app.add_middleware(
@@ -458,6 +472,40 @@ async def custom_status(job_id: str):
 # ══════════════════════════════════════════════════════════════════════════════
 # DOC STUDIO (CUSTOM DOCUMENTARY) ROUTES
 # ══════════════════════════════════════════════════════════════════════════════
+
+@app.get("/api/doc-custom/voice-preview/{voice_id}")
+async def doc_custom_voice_preview(voice_id: str):
+    if voice_id not in VOICE_MAP:
+        return JSONResponse({"error": "Unknown voice"}, status_code=400)
+    preview_path = VOICE_PREVIEW_DIR / f"{voice_id}_preview.mp3"
+    if not preview_path.exists():
+        voice_name, rate, pitch = VOICE_MAP[voice_id]
+        raw_mp3 = VOICE_PREVIEW_DIR / f"{voice_id}_raw.mp3"
+        try:
+            import edge_tts as _edge_tts
+            comm = _edge_tts.Communicate(
+                text=_VOICE_PREVIEW_SCRIPT, voice=voice_name, rate=rate, pitch=pitch
+            )
+            await comm.save(str(raw_mp3))
+        except Exception:
+            import asyncio
+            from gtts import gTTS
+            await asyncio.get_event_loop().run_in_executor(
+                None, lambda: gTTS(text=_VOICE_PREVIEW_SCRIPT, lang="en").save(str(raw_mp3))
+            )
+        import subprocess
+        r = subprocess.run([
+            "ffmpeg", "-y", "-i", str(raw_mp3),
+            "-af", "volume=1.3", "-ar", "44100",
+            str(preview_path),
+        ], capture_output=True, timeout=30)
+        if r.returncode != 0 or not preview_path.exists():
+            return JSONResponse({"error": "Failed to generate voice preview"}, status_code=500)
+    return FileResponse(
+        str(preview_path), media_type="audio/mpeg",
+        headers={"Cache-Control": "public, max-age=86400"}
+    )
+
 
 @app.get("/api/doc-custom/music-preview/{style}")
 async def doc_custom_music_preview(style: str):
