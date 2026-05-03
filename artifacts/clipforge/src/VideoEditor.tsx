@@ -54,7 +54,8 @@ export default function VideoEditor({
   const [clips, setClips]                   = useState<EditorClip[]>([]);
   const [loading, setLoading]               = useState(true);
   const [fetchError, setFetchError]         = useState<string | null>(null);
-  const [selectedIdx, setSelectedIdx]       = useState(0);
+  const [selectedIdx, setSelectedIdx]       = useState(-1);
+  const [viewMode, setViewMode]             = useState<"full" | "clip">("full");
   const [dragIdx, setDragIdx]               = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx]       = useState<number | null>(null);
   const [rendering, setRendering]           = useState(false);
@@ -79,7 +80,7 @@ export default function VideoEditor({
     try {
       const r = await fetch(`${API}/api/editor/${mode}/${jobId}/clips`);
       const d = await r.json();
-      if (Array.isArray(d.clips)) { setClips(d.clips); setSelectedIdx(0); }
+      if (Array.isArray(d.clips)) { setClips(d.clips); setSelectedIdx(-1); setViewMode("full"); }
       else setFetchError(d.error || "Failed to load clips");
     } catch (e: any) {
       setFetchError("Connection error: " + e.message);
@@ -223,10 +224,15 @@ export default function VideoEditor({
     updateClip("audioOverlay", undefined);
   };
 
-  const selectedClip = clips[selectedIdx];
-  const previewSrc   = finalUrl ?? (selectedClip ? `${API}${selectedClip.url}` : null);
+  const selectedClip = selectedIdx >= 0 ? clips[selectedIdx] : null;
+  const previewSrc   = finalUrl ?? (viewMode === "full" ? null : (selectedClip ? `${API}${selectedClip.url}` : null));
   const totalDur     = clips.reduce((s, c) => s + (c.trimEnd ?? c.duration) - (c.trimStart ?? 0), 0);
   const fmt          = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  
+  const handleClipSelect = (idx: number) => {
+    setSelectedIdx(idx);
+    setViewMode("clip");
+  };
 
   const modeLabel: Record<string, string> = {
     horror: "Horror Mode", shorts: "Clip Shorts", documentary: "Documentary",
@@ -320,7 +326,7 @@ export default function VideoEditor({
         <div style={{
           flex: 1, display: "flex", flexDirection: "column",
           alignItems: "center", justifyContent: "center",
-          padding: "24px 20px", background: D.bg, minWidth: 0, gap: 12,
+          padding: "24px 20px", background: D.bg, minWidth: 0, gap: 12, overflowY: "auto",
         }}>
           {loading ? (
             <div style={{ textAlign: "center" }}>
@@ -353,6 +359,113 @@ export default function VideoEditor({
                 controls playsInline
                 style={{ width: "100%", display: "block", maxHeight: "52vh" }}
               />
+              <button
+                onClick={() => { setSelectedIdx(-1); setViewMode("full"); }}
+                style={{
+                  position: "absolute", bottom: 10, right: 10, zIndex: 10,
+                  padding: "6px 12px", borderRadius: 6, background: "rgba(0,0,0,0.8)", border: "1px solid rgba(255,255,255,0.2)",
+                  color: "#fff", fontSize: 11, cursor: "pointer", fontWeight: 600,
+                }}
+              >← Back to Full Timeline</button>
+            </div>
+          ) : viewMode === "full" && clips.length > 0 ? (
+            <div style={{ width: "100%", maxWidth: 900 }}>
+              <div style={{ marginBottom: 20 }}>
+                <h3 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: D.text }}>📹 Complete Timeline</h3>
+                <p style={{ margin: 0, fontSize: 11, color: D.textMuted }}>Click any clip to edit • Total duration: {fmt(totalDur)}</p>
+              </div>
+              
+              {/* Full timeline visualization */}
+              <div style={{ background: D.elevated, borderRadius: 12, padding: 16, overflow: "hidden" }}>
+                {/* Ruler */}
+                <div style={{ display: "flex", marginBottom: 10, fontSize: 9, color: D.textMuted, paddingLeft: 40 }}>
+                  {Array.from({ length: Math.ceil(totalDur / 5) + 1 }).map((_, i) => (
+                    <div key={i} style={{ flex: `0 0 ${(5 / totalDur) * 100}%`, textAlign: "center" }}>
+                      {fmt(i * 5)}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Clips track */}
+                <div style={{ marginBottom: 20 }}>
+                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase" }}>🎬 Clips</p>
+                  <div style={{ display: "flex", height: 60, background: D.card, borderRadius: 8, overflow: "hidden" }}>
+                    {clips.map((clip, i) => {
+                      const dur = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
+                      const w = (dur / totalDur) * 100;
+                      return (
+                        <div
+                          key={i}
+                          onClick={() => handleClipSelect(i)}
+                          style={{
+                            flex: `0 0 ${w}%`, background: selectedIdx === i ? D.accent : "rgba(59,130,246,0.3)",
+                            border: selectedIdx === i ? `2px solid ${D.accent}` : `1px solid rgba(59,130,246,0.2)`,
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            cursor: "pointer", transition: "all 0.15s",
+                            position: "relative", overflow: "hidden",
+                          }}
+                        >
+                          {clip.thumb && (
+                            <img
+                              src={`${API}${clip.thumb}`}
+                              style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", opacity: 0.4 }}
+                              onError={() => {}}
+                            />
+                          )}
+                          <span style={{ fontSize: 8, color: "#fff", fontWeight: 700, zIndex: 1, textAlign: "center", padding: "0 4px" }}>
+                            {clip.label.substring(0, 8)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Audio track */}
+                <div>
+                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase" }}>🎙️ Voiceover</p>
+                  <div style={{ display: "flex", height: 40, background: D.card, borderRadius: 8, overflow: "hidden", position: "relative" }}>
+                    {clips.map((clip, i) => {
+                      const dur = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
+                      const w = (dur / totalDur) * 100;
+                      return (
+                        <div
+                          key={i}
+                          style={{
+                            flex: `0 0 ${w}%`, background: "rgba(168,85,247,0.15)",
+                            border: `1px solid rgba(168,85,247,0.2)`,
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            position: "relative", overflow: "hidden",
+                          }}
+                        >
+                          {clip.narration && (
+                            <div style={{
+                              position: "absolute", inset: 0,
+                              background: "linear-gradient(90deg, rgba(168,85,247,0.3), rgba(168,85,247,0.1))",
+                              display: "flex", alignItems: "center", padding: "0 4px",
+                            }}>
+                              <span style={{ fontSize: 7, color: "#d8b4fe", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%" }}>
+                                🎙️ {clip.narration.substring(0, 20)}
+                              </span>
+                            </div>
+                          )}
+                          {clip.audioOverlay && (
+                            <div style={{
+                              position: "absolute", bottom: 0, left: 0, right: 0, height: 8,
+                              background: "linear-gradient(90deg, #f97316, #fb923c)",
+                              opacity: 0.8,
+                            }} />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <p style={{ margin: "16px 0 0", fontSize: 11, color: D.textMuted, textAlign: "center" }}>
+                Click a clip above to edit it, or drag in the timeline at the bottom
+              </p>
             </div>
           ) : clips.length === 0 && !loading ? (
             <div style={{ textAlign: "center" }}>
@@ -448,13 +561,13 @@ export default function VideoEditor({
                   <div style={{ display: "flex", gap: 6 }}>
                     <button
                       onClick={() => moveClip(selectedIdx, selectedIdx - 1)}
-                      disabled={selectedIdx === 0}
-                      style={btnStyle(selectedIdx === 0)}
+                      disabled={selectedIdx <= 0}
+                      style={btnStyle(selectedIdx <= 0)}
                     >↑ Move Up</button>
                     <button
                       onClick={() => moveClip(selectedIdx, selectedIdx + 1)}
-                      disabled={selectedIdx === clips.length - 1}
-                      style={btnStyle(selectedIdx === clips.length - 1)}
+                      disabled={selectedIdx >= clips.length - 1}
+                      style={btnStyle(selectedIdx >= clips.length - 1)}
                     >↓ Move Down</button>
                   </div>
                 </div>
@@ -630,7 +743,7 @@ export default function VideoEditor({
           {loading && <p style={{ color: D.textMuted, fontSize: 12 }}>Loading…</p>}
 
           {clips.map((clip, i) => {
-            const isSelected   = i === selectedIdx;
+            const isSelected   = i === selectedIdx && viewMode === "clip";
             const isDragging   = dragIdx === i;
             const isDragOver   = dragOverIdx === i && dragIdx !== null && dragIdx !== i;
             const clipDur      = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
@@ -643,7 +756,7 @@ export default function VideoEditor({
                 onDragOver={e => handleDragOver(e, i)}
                 onDrop={e => handleDrop(e, i)}
                 onDragEnd={handleDragEnd}
-                onClick={() => { setSelectedIdx(i); setFinalUrl(null); }}
+                onClick={() => { handleClipSelect(i); setFinalUrl(null); }}
                 style={{
                   flexShrink: 0, width: w, height: 90,
                   borderRadius: 8, overflow: "hidden",
