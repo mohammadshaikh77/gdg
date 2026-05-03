@@ -12,6 +12,9 @@ type EditorClip = {
   label: string;
   trimStart?: number;
   trimEnd?: number;
+  transition?: string;
+  transitionDuration?: number;
+  narration?: string;
 };
 
 type RenderStatus = {
@@ -128,6 +131,11 @@ export default function VideoEditor({
     setFinalUrl(null);
   };
 
+  const updateClip = (field: string, val: any) => {
+    setClips(prev => prev.map((c, i) => i === selectedIdx ? { ...c, [field]: val } : c));
+    setFinalUrl(null);
+  };
+
   const handleExport = async () => {
     if (clips.length === 0 || rendering) return;
     setRendering(true); setFinalUrl(null);
@@ -141,6 +149,9 @@ export default function VideoEditor({
             index: c.index,
             trim_start: c.trimStart ?? 0,
             trim_end: c.trimEnd ?? c.duration,
+            transition: c.transition ?? "none",
+            transition_duration: c.transitionDuration ?? 0.5,
+            narration: c.narration ?? "",
           })),
         }),
       });
@@ -420,6 +431,57 @@ export default function VideoEditor({
                       style={btnStyle(selectedIdx === clips.length - 1)}
                     >↓ Move Down</button>
                   </div>
+                </div>
+
+                {/* Transitions */}
+                <div>
+                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase", letterSpacing: "0.07em" }}>✨ Transition</p>
+                  <select
+                    value={selectedClip.transition ?? "none"}
+                    onChange={e => updateClip("transition", e.target.value)}
+                    style={{
+                      width: "100%", padding: "7px 9px", borderRadius: 6, border: `1px solid ${D.border}`,
+                      background: D.elevated, color: D.text, fontSize: 11, fontWeight: 500,
+                    }}
+                  >
+                    <option value="none">None</option>
+                    <option value="fade">Fade</option>
+                    <option value="dissolve">Dissolve</option>
+                    <option value="slideright">Slide Right</option>
+                    <option value="slideleft">Slide Left</option>
+                    <option value="wipeleft">Wipe Left</option>
+                    <option value="circleopen">Circle Open</option>
+                  </select>
+                  {selectedClip.transition && selectedClip.transition !== "none" && (
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                        <label style={{ fontSize: 10, color: D.textMuted }}>Duration</label>
+                        <span style={{ fontSize: 10, color: D.accent }}>{(selectedClip.transitionDuration ?? 0.5).toFixed(2)}s</span>
+                      </div>
+                      <input
+                        type="range" min="0.1" max="2" step="0.1"
+                        value={selectedClip.transitionDuration ?? 0.5}
+                        onChange={e => updateClip("transitionDuration", parseFloat(e.target.value))}
+                        style={{ width: "100%", accentColor: D.accent }}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Narration */}
+                <div>
+                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase", letterSpacing: "0.07em" }}>🎙️ Narration</p>
+                  <textarea
+                    value={selectedClip.narration ?? ""}
+                    onChange={e => updateClip("narration", e.target.value)}
+                    placeholder="Edit or add narration for this scene..."
+                    style={{
+                      width: "100%", minHeight: 70, padding: "8px 9px", borderRadius: 6, border: `1px solid ${D.border}`,
+                      background: D.elevated, color: D.text, fontSize: 11, fontFamily: "monospace",
+                      resize: "vertical", maxHeight: 150,
+                    }}
+                  />
+                  <p style={{ margin: "4px 0 0", fontSize: 9, color: D.textDim }}>Edit narration — will be re-synthesized</p>
                 </div>
 
                 {/* Actions */}

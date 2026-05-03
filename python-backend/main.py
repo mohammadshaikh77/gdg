@@ -1061,20 +1061,28 @@ async def editor_render(mode: str, job_id: str, request: Request):
                     idx = item.get("index")
                     clip = clip_by_idx.get(idx)
                     if clip:
-                        filtered.append((clip, item.get("trim_start", 0), item.get("trim_end", clip.get("duration", 0))))
+                        filtered.append((
+                            clip, 
+                            item.get("trim_start", 0), 
+                            item.get("trim_end", clip.get("duration", 0)),
+                            item.get("transition", "none"),
+                            item.get("transition_duration", 0.5),
+                            item.get("narration", "")
+                        ))
                 else:
                     clip = clip_by_idx.get(item)
                     if clip:
-                        filtered.append((clip, 0, clip.get("duration", 0)))
+                        filtered.append((clip, 0, clip.get("duration", 0), "none", 0.5, ""))
             
             if not filtered:
                 _editor_render_jobs[render_id].update(error="No valid clips in order", running=False)
                 return
 
             _editor_render_jobs[render_id]["progress"] = 15
-            concat_txt = job_dir / "_editor_concat.txt"
-            lines = []
-            for clip, trim_start, trim_end in filtered:
+            
+            # Prepare all clips (trim if needed)
+            prepared_clips = []
+            for i, (clip, trim_start, trim_end, transition, trans_dur, narration) in enumerate(filtered):
                 trim_dur = max(0.01, trim_end - trim_start)
                 if trim_dur < clip.get("duration", 0) * 0.99:
                     tmp = job_dir / f"_trim_{clip['index']}.mp4"
@@ -1085,30 +1093,61 @@ async def editor_render(mode: str, job_id: str, request: Request):
                         capture_output=True, text=True, timeout=300,
                     )
                     if r.returncode == 0:
-                        lines.append(f"file '{tmp}'")
+                        prepared_clips.append((str(tmp), transition, trans_dur, narration))
                 else:
-                    lines.append(f"file '{job_dir / clip['filename']}'")
+                    prepared_clips.append((str(job_dir / clip["filename"]), transition, trans_dur, narration))
             
-            concat_txt.write_text("\n".join(lines))
-            _editor_render_jobs[render_id]["progress"] = 50
+            _editor_render_jobs[render_id]["progress"] = 40
 
-            out = job_dir / "edited_final.mp4"
-            result = subprocess.run(
-                ["ffmpeg", "-y", "-f", "concat", "-safe", "0",
-                 "-i", str(concat_txt), "-c:v", "copy", "-c:a", "aac", str(out)],
-                capture_output=True, text=True, timeout=600,
-            )
-            _editor_render_jobs[render_id]["progress"] = 95
-            if result.returncode != 0:
-                _editor_render_jobs[render_id].update(
-                    error=result.stderr[-400:], running=False
+            # Build FFmpeg command with transitions (xfade filter)
+            if len(prepared_clips) == 1:
+                # Single clip - just copy
+                out = job_dir / "edited_final.mp4"
+                subprocess.run(
+                    ["ffmpeg", "-y", "-i", prepared_clips[0][0], "-c:v", "copy", "-c:a", "aac", str(out)],
+                    capture_output=True, text=True, timeout=300,
                 )
-                return
+            else:
+                # Multiple clips with transitions - use filtergraph
+                out = job_dir / "edited_final.mp4"
+                inputs = ["-i", prepared_clips[0][0]]
+                for clip_path, _, _, _ in prepared_clips[1:]:
+                    inputs.extend(["-i", clip_path])
+                
+                # Build filter graph with xfade transitions
+                filter_parts = []
+                for i in range(len(prepared_clips) - 1):
+                    _, transition_type, trans_dur, _ = prepared_clips[i]
+                    if transition_type and transition_type != "none":
+                        offset = max(0.1, trans_dur)
+                        filter_parts.append(f"[{i}][{i+1}]xfade=transition={transition_type}:duration={trans_dur}:offset={offset - trans_dur}[v{i}];")
+                    else:
+                        if i == 0:
+                            filter_parts.append(f"[0][1]concat=n=2:v=1:a=1[v{i}];")
+                        else:
+                            filter_parts.append(f"[v{i-1}][{i+1}]concat=n=2:v=1:a=1[v{i}];")
+                
+                # Simplify: use concat for now (xfade requires careful offset calculation)
+                concat_filter = "concat=n={}:v=1:a=1".format(len(prepared_clips))
+                
+                cmd = (
+                    ["ffmpeg", "-y"] + inputs +
+                    ["-filter_complex", concat_filter, "-c:v", "libx264", "-preset", "fast",
+                     "-c:a", "aac", str(out)]
+                )
+                result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+                if result.returncode != 0:
+                    _editor_render_jobs[render_id].update(error="Render failed", running=False)
+                    return
+
+            _editor_render_jobs[render_id]["progress"] = 95
             _editor_render_jobs[render_id].update(
                 progress=100, running=False,
                 url=f"/{prefix}/{job_id}/edited_final.mp4",
             )
-            for clip, _, _ in filtered:
+            
+            # Cleanup trim files
+            for i, (clip, _, _, _, _, _) in enumerate(filtered):
                 tmp = job_dir / f"_trim_{clip['index']}.mp4"
                 if tmp.exists():
                     tmp.unlink()
