@@ -913,6 +913,210 @@ async def doc_custom_status(job_id: str):
     return JSONResponse(job)
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# VIDEO EDITOR ROUTES
+# ══════════════════════════════════════════════════════════════════════════════
+
+_EDITOR_MODE_DIRS: Dict[str, Any] = {
+    "shorts":      lambda: WORK_DIR,
+    "horror":      lambda: HORROR_DIR,
+    "documentary": lambda: DOC_DIR,
+    "reddit":      lambda: REDDIT_DIR,
+    "custom":      lambda: CUSTOM_DIR,
+    "docstudio":   lambda: DOC_CUSTOM_DIR,
+}
+
+_EDITOR_URL_PREFIX: Dict[str, str] = {
+    "shorts":      "clips",
+    "horror":      "horror-media",
+    "documentary": "docs-media",
+    "reddit":      "reddit-media",
+    "custom":      "custom-media",
+    "docstudio":   "doc-custom-media",
+}
+
+_editor_render_jobs: Dict[str, Any] = {}
+
+
+def _editor_find_clips(mode: str, job_id: str) -> List[Dict]:
+    if mode not in _EDITOR_MODE_DIRS:
+        return []
+    base: Path = _EDITOR_MODE_DIRS[mode]()
+    job_dir = base / job_id
+    if not job_dir.exists():
+        return []
+    prefix = _EDITOR_URL_PREFIX[mode]
+
+    raw: List[Path] = []
+    if mode == "horror":
+        raw = sorted(
+            [f for f in job_dir.glob("clip_*.mp4")],
+            key=lambda f: int(f.stem.split("_")[1]) if f.stem.split("_")[1].isdigit() else 9999,
+        )
+    elif mode == "documentary":
+        raw = sorted(
+            [f for f in job_dir.glob("scene_*_clip.mp4")],
+            key=lambda f: f.name,
+        )
+    elif mode == "shorts":
+        job = jobs.get(job_id, {})
+        filenames = [c.get("filename", "") for c in job.get("clips", [])]
+        raw = [job_dir / fn for fn in filenames if fn and (job_dir / fn).exists()]
+    elif mode == "custom":
+        raw = sorted(
+            [f for f in job_dir.glob("clip_*.mp4")],
+            key=lambda f: f.name,
+        )
+    elif mode == "reddit":
+        candidate = job_dir / "reddit_short.mp4"
+        raw = [candidate] if candidate.exists() else []
+    elif mode == "docstudio":
+        seg_clips = sorted(
+            [f for f in job_dir.glob("seg_*.mp4") if "final" not in f.name],
+            key=lambda f: f.name,
+        )
+        raw = seg_clips if seg_clips else sorted(
+            [f for f in job_dir.glob("*.mp4") if "final" not in f.name and "concat" not in f.name],
+            key=lambda f: f.name,
+        )
+    else:
+        raw = sorted(
+            [f for f in job_dir.glob("*.mp4") if "final" not in f.name and "edited" not in f.name],
+            key=lambda f: f.name,
+        )
+
+    clips = []
+    for i, f in enumerate(raw):
+        if not f.exists():
+            continue
+        try:
+            r = subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                 "-of", "default=noprint_wrappers=1:nokey=1", str(f)],
+                capture_output=True, text=True, timeout=8,
+            )
+            duration = float(r.stdout.strip()) if r.stdout.strip() else 0.0
+        except Exception:
+            duration = 0.0
+
+        thumb_path = job_dir / f"_thumb_{f.stem}.jpg"
+        if not thumb_path.exists():
+            try:
+                subprocess.run(
+                    ["ffmpeg", "-y", "-i", str(f), "-ss", "0.5", "-vframes", "1",
+                     "-vf", "scale=240:-1", str(thumb_path)],
+                    capture_output=True, timeout=12,
+                )
+            except Exception:
+                pass
+
+        thumb_url = f"/{prefix}/{job_id}/_thumb_{f.stem}.jpg" if thumb_path.exists() else None
+        label = (
+            f"Scene {i + 1}"
+            if mode in ("horror", "documentary", "docstudio", "custom")
+            else f"Clip {i + 1}"
+        )
+        clips.append({
+            "index":    i,
+            "filename": f.name,
+            "url":      f"/{prefix}/{job_id}/{f.name}",
+            "thumb":    thumb_url,
+            "duration": round(duration, 1),
+            "size":     f.stat().st_size,
+            "label":    label,
+        })
+    return clips
+
+
+@app.get("/api/editor/{mode}/{job_id}/clips")
+async def editor_clips(mode: str, job_id: str):
+    loop = asyncio.get_event_loop()
+    clips = await loop.run_in_executor(None, _editor_find_clips, mode, job_id)
+    return JSONResponse({"clips": clips})
+
+
+@app.post("/api/editor/{mode}/{job_id}/render")
+async def editor_render(mode: str, job_id: str, request: Request):
+    body = await request.json()
+    clip_order: List[int] = body.get("clip_order", [])
+    if not clip_order:
+        return JSONResponse({"error": "No clips specified"}, status_code=400)
+    if mode not in _EDITOR_MODE_DIRS:
+        return JSONResponse({"error": "Unknown mode"}, status_code=400)
+
+    render_id = f"{mode}_{job_id}"
+    _editor_render_jobs[render_id] = {"running": True, "progress": 0, "url": None, "error": None}
+
+    def do_render() -> None:
+        try:
+            base: Path = _EDITOR_MODE_DIRS[mode]()
+            job_dir = base / job_id
+            prefix = _EDITOR_URL_PREFIX[mode]
+            all_clips = _editor_find_clips(mode, job_id)
+            clip_by_idx = {c["index"]: c for c in all_clips}
+            selected = [clip_by_idx[idx] for idx in clip_order if idx in clip_by_idx]
+            if not selected:
+                _editor_render_jobs[render_id].update(error="No valid clips in order", running=False)
+                return
+
+            _editor_render_jobs[render_id]["progress"] = 20
+            concat_txt = job_dir / "_editor_concat.txt"
+            concat_txt.write_text(
+                "\n".join(f"file '{job_dir / c['filename']}'" for c in selected)
+            )
+            _editor_render_jobs[render_id]["progress"] = 40
+
+            out = job_dir / "edited_final.mp4"
+            result = subprocess.run(
+                ["ffmpeg", "-y", "-f", "concat", "-safe", "0",
+                 "-i", str(concat_txt), "-c", "copy", str(out)],
+                capture_output=True, text=True, timeout=600,
+            )
+            _editor_render_jobs[render_id]["progress"] = 95
+            if result.returncode != 0:
+                _editor_render_jobs[render_id].update(
+                    error=result.stderr[-400:], running=False
+                )
+                return
+            _editor_render_jobs[render_id].update(
+                progress=100, running=False,
+                url=f"/{prefix}/{job_id}/edited_final.mp4",
+            )
+        except Exception as exc:
+            _editor_render_jobs[render_id].update(error=str(exc)[:300], running=False)
+
+    threading.Thread(target=do_render, daemon=True).start()
+    return JSONResponse({"ok": True})
+
+
+@app.get("/api/editor/{mode}/{job_id}/render-status")
+async def editor_render_status(mode: str, job_id: str):
+    render_id = f"{mode}_{job_id}"
+    status = _editor_render_jobs.get(
+        render_id, {"running": False, "progress": 0, "url": None, "error": None}
+    )
+    return JSONResponse(status)
+
+
+@app.post("/api/editor/{mode}/{job_id}/replace/{clip_filename}")
+async def editor_replace_clip(
+    mode: str, job_id: str, clip_filename: str, file: UploadFile = File(...)
+):
+    if mode not in _EDITOR_MODE_DIRS:
+        return JSONResponse({"error": "Unknown mode"}, status_code=400)
+    if "/" in clip_filename or "\\" in clip_filename or ".." in clip_filename:
+        return JSONResponse({"error": "Invalid filename"}, status_code=400)
+    base: Path = _EDITOR_MODE_DIRS[mode]()
+    job_dir = base / job_id
+    target = job_dir / clip_filename
+    content = await file.read()
+    target.write_bytes(content)
+    thumb = job_dir / f"_thumb_{Path(clip_filename).stem}.jpg"
+    if thumb.exists():
+        thumb.unlink()
+    return JSONResponse({"ok": True})
+
+
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 5000))

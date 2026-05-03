@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import HorrorAutoMode from "./HorrorAutoMode";
+import VideoEditor from "./VideoEditor";
 
 const API = "/proc";
 
@@ -49,6 +50,7 @@ export default function HorrorMode() {
   const [job, setJob]       = useState<HorrorJob | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError]   = useState<string | null>(null);
+  const [showEditor, setShowEditor] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -324,6 +326,16 @@ export default function HorrorMode() {
                       ⬇ Download MP4
                     </a>
                     <button
+                      onClick={() => setShowEditor(true)}
+                      style={{
+                        padding: "12px 28px", borderRadius: 12, border: "1px solid rgba(168,85,247,0.4)",
+                        background: "rgba(168,85,247,0.12)", color: "#d8b4fe", fontWeight: 700, fontSize: 15,
+                        cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8,
+                      }}
+                    >
+                      ✂️ Edit Video
+                    </button>
+                    <button
                       onClick={() => setActiveTab("auto")}
                       style={{
                         padding: "12px 28px", borderRadius: 12, border: "1px solid rgba(180,0,0,0.35)",
@@ -363,6 +375,11 @@ export default function HorrorMode() {
         {activeTab === "auto" && <HorrorAutoMode />}
 
       </div>
+
+      {/* ══════════════ VIDEO EDITOR OVERLAY ══════════════ */}
+      {showEditor && jobId && (
+        <VideoEditor mode="horror" jobId={jobId} onClose={() => setShowEditor(false)} />
+      )}
     </>
   );
 }

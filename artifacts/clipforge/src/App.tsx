@@ -5,6 +5,7 @@ import RedditMode from "./RedditMode";
 import CustomMode from "./CustomMode";
 import DocCustomMode from "./DocCustomMode";
 import FootageFinder from "./FootageFinder";
+import VideoEditor from "./VideoEditor";
 
 const API = "/proc";
 
@@ -196,6 +197,7 @@ function ShortsTab() {
   const [showCookiePanel, setShowCookiePanel] = useState(false);
   const [cookieMsg, setCookieMsg] = useState<string | null>(null);
   const [cookieUploading, setCookieUploading] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -405,12 +407,24 @@ function ShortsTab() {
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
             <h2 style={{ fontSize: 24, fontWeight: 700 }}>Generated Shorts</h2>
-            <button onClick={reset} style={{ fontSize: 13, color: "#a855f7", background: "none", border: "none", cursor: "pointer" }}>+ Process Another</button>
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <button
+                onClick={() => setShowEditor(true)}
+                style={{ padding: "8px 18px", borderRadius: 10, border: "1px solid rgba(168,85,247,0.4)", background: "rgba(168,85,247,0.1)", color: "#d8b4fe", fontWeight: 600, fontSize: 13, cursor: "pointer" }}
+              >
+                ✂️ Edit &amp; Compile
+              </button>
+              <button onClick={reset} style={{ fontSize: 13, color: "#a855f7", background: "none", border: "none", cursor: "pointer" }}>+ Process Another</button>
+            </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(280px,1fr))", gap: 24 }}>
             {job.clips.map((clip, i) => <ClipCard key={clip.id} clip={clip} jobId={jobId!} index={i} />)}
           </div>
         </div>
+      )}
+
+      {showEditor && jobId && (
+        <VideoEditor mode="shorts" jobId={jobId} onClose={() => setShowEditor(false)} />
       )}
     </>
   );
@@ -435,6 +449,7 @@ function DocumentaryTab() {
   const [style, setStyle] = useState("Documentary");
   const [jobId, setJobId] = useState<string | null>(null);
   const [job, setJob] = useState<DocJob | null>(null);
+  const [showEditor, setShowEditor] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [regenLoading, setRegenLoading] = useState(false);
@@ -599,19 +614,25 @@ function DocumentaryTab() {
                   <source src={`${API}/docs-media/${jobId}/${job.video_file}`} type="video/mp4" />
                 </video>
               </div>
-              <div style={{ padding: "16px 20px", display: "flex", gap: 10, background: "rgba(0,0,0,0.6)" }}>
+              <div style={{ padding: "16px 20px", display: "flex", gap: 10, background: "rgba(0,0,0,0.6)", flexWrap: "wrap" }}>
                 <a
                   href={`${API}/download/documentary/${jobId}/${job.video_file}`}
                   download
-                  style={{ flex: 1, padding: "12px", borderRadius: 12, background: "linear-gradient(135deg, #dc2626, #b91c1c)", color: "#fff", fontWeight: 700, fontSize: 14, textAlign: "center", textDecoration: "none", display: "block" }}
+                  style={{ flex: 1, minWidth: 120, padding: "12px", borderRadius: 12, background: "linear-gradient(135deg, #dc2626, #b91c1c)", color: "#fff", fontWeight: 700, fontSize: 14, textAlign: "center", textDecoration: "none", display: "block" }}
                 >
                   ⬇ Download MP4
                 </a>
+                <button
+                  onClick={() => setShowEditor(true)}
+                  style={{ flex: 1, minWidth: 120, padding: "12px", borderRadius: 12, background: "rgba(168,85,247,0.15)", border: "1px solid rgba(168,85,247,0.4)", color: "#d8b4fe", fontWeight: 700, fontSize: 14, cursor: "pointer" }}
+                >
+                  ✂️ Edit Scenes
+                </button>
                 {job.zip_file && (
                   <a
                     href={`${API}/download/documentary/${jobId}/${job.zip_file}`}
                     download
-                    style={{ flex: 1, padding: "12px", borderRadius: 12, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", color: "#d1d5db", fontWeight: 600, fontSize: 14, textAlign: "center", textDecoration: "none", display: "block" }}
+                    style={{ flex: 1, minWidth: 120, padding: "12px", borderRadius: 12, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", color: "#d1d5db", fontWeight: 600, fontSize: 14, textAlign: "center", textDecoration: "none", display: "block" }}
                   >
                     📦 Download ZIP
                   </a>
@@ -687,6 +708,10 @@ function DocumentaryTab() {
             {regenLoading ? "Regenerating script…" : "🔄 Regenerate Script Only (keeps footage)"}
           </button>
         </div>
+      )}
+
+      {showEditor && jobId && (
+        <VideoEditor mode="documentary" jobId={jobId} onClose={() => setShowEditor(false)} />
       )}
     </>
   );
