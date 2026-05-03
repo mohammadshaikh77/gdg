@@ -40,7 +40,8 @@ const STATUS_STEPS = [
   { key: "merging",   label: "Cinematic transitions",        pct: 60 },
   { key: "music",     label: "Synthesising background music",pct: 74 },
   { key: "audio",     label: "Color grade + audio mix",      pct: 72 },
-  { key: "subtitles", label: "Burning subtitles",            pct: 88 },
+  { key: "subtitles", label: "Burning subtitles",            pct: 85 },
+  { key: "cards",     label: "Intro & outro title cards",    pct: 90 },
 ];
 
 const MUSIC_STYLES = [
@@ -66,6 +67,11 @@ export default function DocCustomMode() {
   const [chapterTitles, setChapterTitles] = useState<Record<string, string>>({});
   const [musicStyle, setMusicStyle]   = useState("none");
   const [musicVolume, setMusicVolume] = useState(0.28);
+  const [showIntro, setShowIntro]     = useState(false);
+  const [introTitle, setIntroTitle]   = useState("");
+  const [introSub, setIntroSub]       = useState("");
+  const [showOutro, setShowOutro]     = useState(false);
+  const [outroText, setOutroText]     = useState("");
   const [jobId, setJobId]           = useState<string | null>(null);
   const [job, setJob]               = useState<JobState | null>(null);
   const [loading, setLoading]       = useState(false);
@@ -137,6 +143,9 @@ export default function DocCustomMode() {
     fd.append("chapter_titles", JSON.stringify(titlesArray));
     fd.append("music_style", musicStyle);
     fd.append("music_volume", String(musicVolume));
+    fd.append("intro_title",    showIntro ? introTitle.trim()  : "");
+    fd.append("intro_subtitle", showIntro ? introSub.trim()    : "");
+    fd.append("outro_text",     showOutro ? outroText.trim()   : "");
     media.forEach(m => fd.append("files", m.file));
 
     try {
@@ -473,6 +482,109 @@ export default function DocCustomMode() {
                 <p style={{ fontSize: 10, color: "#4b5563", marginTop: 4, textAlign: "center" }}>visualised music level</p>
               </div>
             )}
+          </div>
+
+          {/* Step 6: Intro & Outro */}
+          <div style={{ ...card, marginBottom: 32 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+              <div style={{ width: 28, height: 28, borderRadius: "50%", background: grad, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>6</div>
+              <div>
+                <h2 style={{ fontSize: 17, fontWeight: 700 }}>Intro & Outro Title Cards <span style={{ color: "#4b5563", fontWeight: 400, fontSize: 13 }}>— optional</span></h2>
+                <p style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>Cinematic black title screens at the start and end of your documentary</p>
+              </div>
+            </div>
+
+            {/* INTRO */}
+            <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: 14, border: "1px solid rgba(255,255,255,0.07)", padding: "18px 20px", marginBottom: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: showIntro ? 18 : 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ fontSize: 20 }}>🎬</span>
+                  <div>
+                    <p style={{ fontWeight: 700, fontSize: 14, color: "#e5e7eb" }}>Opening Title Card</p>
+                    <p style={{ fontSize: 12, color: "#6b7280" }}>4-second black title screen before your footage</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowIntro(v => !v)} style={{ width: 52, height: 28, borderRadius: 99, border: "none", cursor: "pointer", flexShrink: 0, background: showIntro ? "linear-gradient(135deg,#06b6d4,#0ea5e9)" : "rgba(255,255,255,0.1)", position: "relative", transition: "background 0.2s" }}>
+                  <span style={{ position: "absolute", top: 4, left: showIntro ? 28 : 4, width: 20, height: 20, borderRadius: "50%", background: "#fff", transition: "left 0.2s", display: "block", boxShadow: "0 1px 4px rgba(0,0,0,0.4)" }} />
+                </button>
+              </div>
+
+              {showIntro && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <div>
+                    <label style={{ fontSize: 12, color: "#9ca3af", fontWeight: 600, display: "block", marginBottom: 6 }}>DOCUMENTARY TITLE *</label>
+                    <input
+                      type="text" value={introTitle} onChange={e => setIntroTitle(e.target.value)}
+                      placeholder='e.g. "The Lost City" or "NATURE UNTAMED"'
+                      maxLength={50}
+                      style={{ width: "100%", background: "rgba(0,0,0,0.35)", border: `1px solid ${introTitle ? "rgba(6,182,212,0.5)" : "rgba(255,255,255,0.1)"}`, borderRadius: 10, padding: "10px 14px", color: "#fff", fontSize: 15, fontWeight: 700, outline: "none", boxSizing: "border-box", letterSpacing: "0.04em" }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: 12, color: "#9ca3af", fontWeight: 600, display: "block", marginBottom: 6 }}>SUBTITLE / TAGLINE <span style={{ color: "#4b5563", fontWeight: 400 }}>(optional)</span></label>
+                    <input
+                      type="text" value={introSub} onChange={e => setIntroSub(e.target.value)}
+                      placeholder='e.g. "A story of survival" or "2024"'
+                      maxLength={60}
+                      style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: "10px 14px", color: "#9ca3af", fontSize: 14, outline: "none", boxSizing: "border-box" }}
+                    />
+                  </div>
+
+                  {/* Live preview of intro card */}
+                  {introTitle && (
+                    <div style={{ borderRadius: 10, overflow: "hidden", border: "1px solid rgba(6,182,212,0.2)", background: "#000", aspectRatio: "16/5", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", marginTop: 4 }}>
+                      <div style={{ width: "100%", position: "absolute", top: "50%", transform: "translateY(-50%)", textAlign: "center", padding: "0 20px" }}>
+                        <div style={{ height: 2, background: "#06b6d4", marginBottom: 10 }} />
+                        <p style={{ fontSize: "clamp(14px,3vw,22px)", fontWeight: 900, color: "#fff", letterSpacing: "0.04em", textShadow: "2px 2px 8px rgba(0,0,0,0.9)", marginBottom: 6 }}>{introTitle}</p>
+                        {introSub && <p style={{ fontSize: "clamp(10px,2vw,14px)", color: "#9ca3af" }}>{introSub}</p>}
+                      </div>
+                      <p style={{ position: "absolute", bottom: 4, right: 8, fontSize: 9, color: "#374151" }}>intro preview (4s)</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* OUTRO */}
+            <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: 14, border: "1px solid rgba(255,255,255,0.07)", padding: "18px 20px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: showOutro ? 18 : 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ fontSize: 20 }}>🏁</span>
+                  <div>
+                    <p style={{ fontWeight: 700, fontSize: 14, color: "#e5e7eb" }}>Closing Credits Card</p>
+                    <p style={{ fontSize: 12, color: "#6b7280" }}>5-second credits screen after your footage ends</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowOutro(v => !v)} style={{ width: 52, height: 28, borderRadius: 99, border: "none", cursor: "pointer", flexShrink: 0, background: showOutro ? "linear-gradient(135deg,#06b6d4,#0ea5e9)" : "rgba(255,255,255,0.1)", position: "relative", transition: "background 0.2s" }}>
+                  <span style={{ position: "absolute", top: 4, left: showOutro ? 28 : 4, width: 20, height: 20, borderRadius: "50%", background: "#fff", transition: "left 0.2s", display: "block", boxShadow: "0 1px 4px rgba(0,0,0,0.4)" }} />
+                </button>
+              </div>
+
+              {showOutro && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <div>
+                    <label style={{ fontSize: 12, color: "#9ca3af", fontWeight: 600, display: "block", marginBottom: 6 }}>CREDITS TEXT *</label>
+                    <input
+                      type="text" value={outroText} onChange={e => setOutroText(e.target.value)}
+                      placeholder='e.g. "Produced by John Doe · 2024" or "Thank you for watching"'
+                      maxLength={70}
+                      style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: `1px solid ${outroText ? "rgba(6,182,212,0.5)" : "rgba(255,255,255,0.08)"}`, borderRadius: 10, padding: "10px 14px", color: "#fff", fontSize: 14, outline: "none", boxSizing: "border-box" }}
+                    />
+                  </div>
+
+                  {/* Live preview of outro card */}
+                  {outroText && (
+                    <div style={{ borderRadius: 10, overflow: "hidden", border: "1px solid rgba(6,182,212,0.2)", background: "#000", aspectRatio: "16/5", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", marginTop: 4 }}>
+                      <div style={{ width: "100%", textAlign: "center", padding: "0 20px" }}>
+                        <p style={{ fontSize: "clamp(11px,2vw,16px)", color: "#fff", letterSpacing: "0.02em", textShadow: "1px 1px 6px rgba(0,0,0,0.9)", marginBottom: 8 }}>{outroText}</p>
+                        <div style={{ height: 2, background: "#06b6d4", width: 60, margin: "0 auto" }} />
+                      </div>
+                      <p style={{ position: "absolute", bottom: 4, right: 8, fontSize: 9, color: "#374151" }}>outro preview (5s)</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </>
       )}

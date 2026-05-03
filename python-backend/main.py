@@ -462,6 +462,9 @@ async def doc_custom_generate(
     chapter_titles:  str   = Form("[]"),
     music_style:     str   = Form("none"),
     music_volume:    float = Form(0.28),
+    intro_title:     str   = Form(""),
+    intro_subtitle:  str   = Form(""),
+    outro_text:      str   = Form(""),
     files: List[UploadFile] = File(...),
 ):
     if not files:
@@ -495,7 +498,8 @@ async def doc_custom_generate(
     t = threading.Thread(
         target=run_doc_custom,
         args=(job_id, media_paths, script.strip(), voice, doc_custom_jobs,
-              titles_list, music_style, float(music_volume)),
+              titles_list, music_style, float(music_volume),
+              intro_title.strip(), intro_subtitle.strip(), outro_text.strip()),
         daemon=True,
     )
     t.start()

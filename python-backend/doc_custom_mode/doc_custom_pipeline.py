@@ -252,6 +252,95 @@ def _apply_chapter_title(clip_path: Path, title: str, work_dir: Path, idx: int) 
     return out if (r2.returncode == 0 and out.exists()) else clip_path
 
 
+def _make_title_card(
+    title: str,
+    subtitle: str,
+    duration: float,
+    output: Path,
+    card_type: str = "intro",   # "intro" | "outro"
+) -> bool:
+    """Render a cinematic black title card with teal accent + fade in/out."""
+    title_safe    = title.strip().replace("\\", "\\\\").replace("'", "\u2019").replace(":", "\\:").replace("%", "\\%")
+    subtitle_safe = subtitle.strip().replace("\\", "\\\\").replace("'", "\u2019").replace(":", "\\:").replace("%", "\\%")
+
+    fade = min(0.55, duration / 5)
+    bar_y = "(h/2 - 3)" if card_type == "intro" else "(h/2 + 40)"
+
+    vf_parts = [
+        # teal accent line
+        f"drawbox=x=0:y={bar_y}:w=iw:h=3:color=0x06b6d4@0.9:t=fill",
+    ]
+    if title_safe:
+        vf_parts.append(
+            f"drawtext=text='{title_safe}':fontsize=68:fontcolor=white:"
+            f"x=(w-text_w)/2:y=(h-text_h)/2-36:"
+            f"shadowcolor=black@0.95:shadowx=3:shadowy=3"
+        )
+    if subtitle_safe:
+        vf_parts.append(
+            f"drawtext=text='{subtitle_safe}':fontsize=30:fontcolor=#9ca3af:"
+            f"x=(w-text_w)/2:y=(h)/2+30:"
+            f"shadowcolor=black@0.8:shadowx=1:shadowy=1"
+        )
+    # fade in + fade out
+    vf_parts += [
+        f"fade=t=in:st=0:d={fade}",
+        f"fade=t=out:st={duration - fade:.3f}:d={fade}",
+    ]
+    vf = ",".join(vf_parts)
+
+    # Generate title card with a silent audio track so concat works
+    r = _run([
+        "ffmpeg", "-y",
+        "-f", "lavfi", "-i", f"color=black:s={OUT_W}x{OUT_H}:r={FPS}",
+        "-f", "lavfi", "-i", "aevalsrc=0:c=stereo:r=44100",
+        "-vf", vf,
+        "-t", str(duration),
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
+        "-c:a", "aac", "-b:a", "128k",
+        str(output),
+    ], timeout=60)
+    return r.returncode == 0 and output.exists()
+
+
+def _concat_with_cards(
+    main_video: Path,
+    intro: Optional[Path],
+    outro: Optional[Path],
+    work_dir: Path,
+) -> Path:
+    """Concatenate optional intro card + main video + optional outro card."""
+    inputs_list: List[Path] = []
+    if intro and intro.exists():
+        inputs_list.append(intro)
+    inputs_list.append(main_video)
+    if outro and outro.exists():
+        inputs_list.append(outro)
+
+    if len(inputs_list) == 1:
+        return main_video   # nothing to do
+
+    n = len(inputs_list)
+    ffmpeg_inputs = []
+    for p in inputs_list:
+        ffmpeg_inputs += ["-i", str(p)]
+
+    stream_pairs = "".join(f"[{i}:v][{i}:a]" for i in range(n))
+    fc = f"{stream_pairs}concat=n={n}:v=1:a=1[vout][aout]"
+
+    out = work_dir / "with_cards.mp4"
+    r = _run([
+        "ffmpeg", "-y", *ffmpeg_inputs,
+        "-filter_complex", fc,
+        "-map", "[vout]", "-map", "[aout]",
+        "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k",
+        str(out),
+    ], timeout=600)
+
+    return out if (r.returncode == 0 and out.exists()) else main_video
+
+
 def run_doc_custom(
     job_id: str,
     media_paths: List[Tuple[Path, str]],   # (path, "image"|"video")
@@ -261,6 +350,9 @@ def run_doc_custom(
     chapter_titles: Optional[List[str]] = None,
     music_style: str = "none",
     music_volume: float = 0.28,
+    intro_title: str = "",
+    intro_subtitle: str = "",
+    outro_text: str = "",
 ):
     def progress(pct: int, msg: str, status: str = None):
         jobs[job_id]["progress"] = pct
@@ -396,9 +488,9 @@ def run_doc_custom(
                 str(graded),
             ], timeout=600)
 
-        progress(88, "Burning subtitles…", "subtitles")
+        progress(85, "Burning subtitles…", "subtitles")
         ass_path = _make_ass(script, audio_dur, work_dir)
-        final = work_dir / "doc_custom_final.mp4"
+        subbed = work_dir / "subbed.mp4"
 
         if ass_path and ass_path.exists():
             ass_escaped = str(ass_path).replace("\\", "/").replace(":", "\\:")
@@ -406,12 +498,38 @@ def run_doc_custom(
                 "ffmpeg", "-y", "-i", str(graded),
                 "-vf", f"ass={ass_escaped}",
                 "-c:v", "libx264", "-crf", "20", "-c:a", "copy",
-                "-pix_fmt", "yuv420p", str(final),
+                "-pix_fmt", "yuv420p", str(subbed),
             ], timeout=600)
             if r.returncode != 0:
-                shutil.copy(graded, final)
+                shutil.copy(graded, subbed)
         else:
-            shutil.copy(graded, final)
+            shutil.copy(graded, subbed)
+
+        # ── Intro / Outro title cards ─────────────────────────────────────────
+        intro_card: Optional[Path] = None
+        outro_card: Optional[Path] = None
+
+        if intro_title.strip():
+            progress(90, "Creating intro title card…", "cards")
+            intro_card = work_dir / "intro_card.mp4"
+            ok = _make_title_card(intro_title, intro_subtitle, 4.0, intro_card, "intro")
+            if not ok:
+                intro_card = None
+
+        if outro_text.strip():
+            progress(92, "Creating outro credits card…", "cards")
+            outro_card = work_dir / "outro_card.mp4"
+            ok = _make_title_card(outro_text, "", 5.0, outro_card, "outro")
+            if not ok:
+                outro_card = None
+
+        final = work_dir / "doc_custom_final.mp4"
+        if intro_card or outro_card:
+            progress(94, "Assembling intro + documentary + outro…", "cards")
+            assembled = _concat_with_cards(subbed, intro_card, outro_card, work_dir)
+            shutil.copy(assembled, final)
+        else:
+            shutil.copy(subbed, final)
 
         dur = _get_duration(final)
         jobs[job_id].update({
