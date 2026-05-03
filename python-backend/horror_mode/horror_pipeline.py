@@ -75,24 +75,25 @@ Write a flowing, connected horror STORY about: "{topic}"
 
 STRICT RULES:
 - EXACTLY 6 scenes, no more
-- Each scene_text must FLOW into the next — write like a storyteller, not bullet points
-- Use connective storytelling language: "It started when...", "That's when she noticed...", "Nobody believed him until...", "What they found next...", "The last thing he saw was..."
-- Each scene = 2-3 sentences that feel like one continuous story being told
-- Total read-aloud time under 55 seconds
-- Story arc: Hook (set the scene) → Rising Dread → First Sign → Twist → Climax → Chilling Ending
-- Write in second or third person — immersive and specific
-- The sentences must CONNECT to each other across scenes — read as one seamless story
+- Each scene_text = MAXIMUM 18 WORDS TOTAL — short, punchy, story-driven
+- Use connective storytelling language that flows between scenes: "It started when...", "That changed when...", "Nobody believed him, until...", "What he found next...", "The last thing she saw..."
+- Total word count across ALL 6 scenes: 90-108 words MAX (to fit under 55 seconds)
+- Story arc: Hook → Rising Dread → First Sign → Twist → Climax → Chilling End
+- Sentences CONNECT across scenes — reads as ONE seamless story
 
-GOOD EXAMPLE (Bunny Man):
-Scene 1: "It started years ago — an escaped patient, hiding in the woods, wearing a torn rabbit costume. Nobody knew what he wanted. Until the scratching began."
-Scene 2: "Soft at first. Slow. Deliberate. People would wake up to find their car doors clawed — but no footprints in the mud around them."
-Scene 3: "Then came the sound of metal dragging across the road. An axe. And if you stopped to look — you were already too late."
+PERFECT EXAMPLE — count the words per scene (all ≤18 words):
+Scene 1 (16 words): "It started years ago — an escaped patient hiding in the woods, wearing a rabbit costume."
+Scene 2 (14 words): "People heard scratching on their car doors. Soft. Slow. Deliberate. Then metal dragging."
+Scene 3 (13 words): "An axe. If you stopped to look, you were already too late."
+Scene 4 (14 words): "They found cars abandoned — doors open, no signs of struggle. Just one thing."
+Scene 5 (11 words): "A single blood-stained rabbit ear. Left behind for whoever dared look."
+Scene 6 (12 words): "So if you hear tapping on your window tonight — don't look."
 
 Return ONLY valid JSON — no markdown fences, no extra text:
 [
   {{
     "scene_number": 1,
-    "scene_text": "Flowing story sentences that connect to the next scene.",
+    "scene_text": "Short flowing story sentence — maximum 18 words.",
     "image_prompt": "eerie horror scene description for image AI — visible, atmospheric, not pitch black"
   }}
 ]"""
@@ -168,7 +169,7 @@ def _generate_possessed_voice(text: str, out_path: Path):
         communicate = edge_tts.Communicate(
             text=text,
             voice="en-US-AnaNeural",
-            rate="-8%",    # slight slow-down = more unsettling
+            rate="+5%",    # slightly faster to keep video under 60s
             pitch="+0Hz",  # keep natural child pitch
         )
         await communicate.save(str(raw_mp3))

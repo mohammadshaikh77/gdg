@@ -108,3 +108,9 @@ id = "WxyTzyxt1zeIZKIt1XsPI"
 uri = "file://horror_bunny_man.mp4"
 type = "video"
 title = "Horror Mode — The Bunny Man (child voice + brighter images + story script)"
+
+[[outputs]]
+id = "LGQ86ta-GD3rfiu0x-2S0"
+uri = "file://horror_under60.mp4"
+type = "video"
+title = "Horror Mode — The Bunny Man (41s, under 60s ✓)"
