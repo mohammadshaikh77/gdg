@@ -442,31 +442,38 @@ export default function VideoEditor({
                         {clips.map((clip, i) => {
                           const dur = Math.max((clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0), 10);
                           const pixelsPerSecond = totalDur > 0 ? (800 / totalDur) : 100;
-                          const w = Math.max(80, dur * pixelsPerSecond);
+                          const w = Math.max(120, dur * pixelsPerSecond);
+                          const frameCount = Math.max(4, Math.floor(w / 30));
                           return (
                             <div
                               key={i}
                               onClick={() => handleClipSelect(i)}
                               style={{
                                 flex: `0 0 ${w}px`, height: "100%",
-                                background: selectedIdx === i && viewMode === "clip" ? "rgba(59,130,246,0.6)" : "rgba(59,130,246,0.25)",
-                                border: `1px solid rgba(59,130,246,0.5)`,
-                                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start",
+                                background: selectedIdx === i && viewMode === "clip" ? "rgba(59,130,246,0.7)" : "rgba(20,40,60,0.8)",
+                                border: selectedIdx === i && viewMode === "clip" ? `2px solid rgba(59,130,246,1)` : `1px solid rgba(59,130,246,0.4)`,
+                                display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start",
                                 cursor: "pointer", position: "relative", overflow: "hidden",
-                                transition: "all 0.1s", padding: "2px",
+                                transition: "all 0.15s",
                               }}
                             >
-                              {clip.thumb && (
-                                <img
-                                  src={`${API}${clip.thumb}`}
-                                  style={{ width: "100%", height: "50%", objectFit: "cover", opacity: 0.8 }}
-                                  onError={() => {}}
-                                />
-                              )}
-                              <div style={{ fontSize: 7, color: "#fff", fontWeight: 600, zIndex: 1, textAlign: "center", width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "1px" }}>
-                                {clip.filename.split(".")[0]}
+                              <div style={{ background: "rgba(0,0,0,0.6)", padding: "3px 4px", fontSize: 8, color: "#e0e0e0", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {clip.filename.split(".")[0].substring(0, 20)}
                               </div>
-                              <div style={{ fontSize: 6, color: "#aaa", zIndex: 1, textAlign: "center" }}>
+                              <div style={{ display: "flex", flex: 1, overflow: "hidden", background: "rgba(0,0,0,0.3)" }}>
+                                {Array.from({ length: frameCount }).map((_, fi) => (
+                                  <div key={fi} style={{ flex: 1, overflow: "hidden", borderRight: "1px solid rgba(59,130,246,0.2)", position: "relative" }}>
+                                    {clip.thumb && (
+                                      <img
+                                        src={`${API}${clip.thumb}`}
+                                        style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.85 }}
+                                        onError={() => {}}
+                                      />
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                              <div style={{ background: "rgba(0,0,0,0.6)", padding: "2px 4px", fontSize: 7, color: "#aaa", fontWeight: 500, textAlign: "center" }}>
                                 {fmt(dur)}
                               </div>
                             </div>
