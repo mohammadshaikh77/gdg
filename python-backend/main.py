@@ -457,9 +457,10 @@ async def custom_status(job_id: str):
 
 @app.post("/api/doc-custom/generate")
 async def doc_custom_generate(
-    script: str = Form(...),
-    voice:  str = Form("narrator"),
-    files:  List[UploadFile] = File(...),
+    script:          str = Form(...),
+    voice:           str = Form("narrator"),
+    chapter_titles:  str = Form("[]"),   # JSON array of strings, one per segment
+    files: List[UploadFile] = File(...),
 ):
     if not files:
         return JSONResponse({"error": "Upload at least one image or video clip."}, status_code=400)
@@ -483,9 +484,15 @@ async def doc_custom_generate(
         mtype = "video" if _is_video(dest) else "image"
         media_paths.append((dest, mtype))
 
+    import json as _json
+    try:
+        titles_list = _json.loads(chapter_titles) if chapter_titles.strip() else []
+    except Exception:
+        titles_list = []
+
     t = threading.Thread(
         target=run_doc_custom,
-        args=(job_id, media_paths, script.strip(), voice, doc_custom_jobs),
+        args=(job_id, media_paths, script.strip(), voice, doc_custom_jobs, titles_list),
         daemon=True,
     )
     t.start()

@@ -48,14 +48,16 @@ function isVideo(file: File): boolean {
 }
 
 export default function DocCustomMode() {
-  const [media, setMedia]     = useState<MediaItem[]>([]);
-  const [script, setScript]   = useState("");
-  const [voice, setVoice]     = useState("narrator");
-  const [jobId, setJobId]     = useState<string | null>(null);
-  const [job, setJob]         = useState<JobState | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
+  const [media, setMedia]           = useState<MediaItem[]>([]);
+  const [script, setScript]         = useState("");
+  const [voice, setVoice]           = useState("narrator");
+  const [chaptersOn, setChaptersOn] = useState(false);
+  const [chapterTitles, setChapterTitles] = useState<Record<string, string>>({});
+  const [jobId, setJobId]           = useState<string | null>(null);
+  const [job, setJob]               = useState<JobState | null>(null);
+  const [loading, setLoading]       = useState(false);
+  const [error, setError]           = useState<string | null>(null);
+  const [dragging, setDragging]     = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -111,9 +113,15 @@ export default function DocCustomMode() {
     if (!script.trim()) { setError("Enter your narration script."); return; }
     setError(null); setLoading(true); setJob(null); setJobId(null);
 
+    // Build chapter titles array aligned to media order
+    const titlesArray = chaptersOn
+      ? media.map(m => chapterTitles[m.id] || "")
+      : media.map(() => "");
+
     const fd = new FormData();
     fd.append("script", script.trim());
     fd.append("voice", voice);
+    fd.append("chapter_titles", JSON.stringify(titlesArray));
     media.forEach(m => fd.append("files", m.file));
 
     try {
@@ -128,7 +136,8 @@ export default function DocCustomMode() {
 
   const reset = () => {
     if (pollRef.current) clearInterval(pollRef.current);
-    setMedia([]); setScript(""); setJobId(null); setJob(null); setError(null); setLoading(false);
+    setMedia([]); setScript(""); setChapterTitles({});
+    setJobId(null); setJob(null); setError(null); setLoading(false);
   };
 
   const isDone = job?.status === "done" && !!job.video_file;
@@ -155,7 +164,7 @@ export default function DocCustomMode() {
           Upload your images and video clips in order, write your narration — get back a landscape 1280×720 documentary with voiceover, cinematic transitions, color grade, and subtitles.
         </p>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
-          {["🖼️ Images", "🎥 Video Clips", "🎙️ AI Voiceover", "🎞️ Cinematic Grade", "📝 Subtitles"].map(f => (
+          {["🖼️ Images", "🎥 Video Clips", "🎙️ AI Voiceover", "🏷️ Chapter Titles", "🎞️ Cinematic Grade", "📝 Subtitles"].map(f => (
             <span key={f} style={{ padding: "4px 12px", borderRadius: 999, background: "rgba(6,182,212,0.1)", border: "1px solid rgba(6,182,212,0.2)", color: "#67e8f9", fontSize: 12, fontWeight: 600 }}>{f}</span>
           ))}
         </div>
@@ -262,7 +271,7 @@ export default function DocCustomMode() {
           </div>
 
           {/* Step 3: Voice */}
-          <div style={{ ...card, marginBottom: 32 }}>
+          <div style={{ ...card, marginBottom: 24 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
               <div style={{ width: 28, height: 28, borderRadius: "50%", background: grad, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>3</div>
               <h2 style={{ fontSize: 17, fontWeight: 700 }}>Narrator Voice</h2>
@@ -280,6 +289,105 @@ export default function DocCustomMode() {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Step 4: Chapter Titles (optional) */}
+          <div style={{ ...card, marginBottom: 32 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: chaptersOn && media.length ? 20 : 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ width: 28, height: 28, borderRadius: "50%", background: grad, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>4</div>
+                <div>
+                  <h2 style={{ fontSize: 17, fontWeight: 700 }}>Chapter Titles <span style={{ color: "#4b5563", fontWeight: 400, fontSize: 13 }}>— optional</span></h2>
+                  {!chaptersOn && <p style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>Big bold title cards appear on screen for the first 3 seconds of each scene</p>}
+                </div>
+              </div>
+              {/* Toggle switch */}
+              <button
+                onClick={() => setChaptersOn(v => !v)}
+                style={{
+                  width: 52, height: 28, borderRadius: 99, border: "none", cursor: "pointer", flexShrink: 0,
+                  background: chaptersOn ? "linear-gradient(135deg,#06b6d4,#0ea5e9)" : "rgba(255,255,255,0.1)",
+                  position: "relative", transition: "background 0.2s",
+                }}
+                aria-label="Toggle chapter titles"
+              >
+                <span style={{
+                  position: "absolute", top: 4, left: chaptersOn ? 28 : 4,
+                  width: 20, height: 20, borderRadius: "50%", background: "#fff",
+                  transition: "left 0.2s", display: "block",
+                  boxShadow: "0 1px 4px rgba(0,0,0,0.4)",
+                }} />
+              </button>
+            </div>
+
+            {chaptersOn && media.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <p style={{ fontSize: 13, color: "#6b7280", marginBottom: 4 }}>
+                  Leave any title blank to skip the overlay for that segment.
+                </p>
+                {media.map((item, idx) => (
+                  <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    {/* Segment badge */}
+                    <div style={{
+                      width: 52, height: 30, borderRadius: 8, flexShrink: 0,
+                      background: item.type === "video" ? "rgba(6,182,212,0.15)" : "rgba(168,85,247,0.15)",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 11, fontWeight: 700,
+                      color: item.type === "video" ? "#22d3ee" : "#c084fc",
+                    }}>
+                      {idx + 1} {item.type === "video" ? "🎥" : "🖼️"}
+                    </div>
+                    {/* Thumbnail */}
+                    {item.type === "image" && item.preview
+                      ? <img src={item.preview} alt="" style={{ width: 56, height: 32, objectFit: "cover", borderRadius: 6, flexShrink: 0 }} />
+                      : <div style={{ width: 56, height: 32, borderRadius: 6, background: "rgba(6,182,212,0.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, flexShrink: 0 }}>🎥</div>
+                    }
+                    {/* Title input */}
+                    <input
+                      type="text"
+                      value={chapterTitles[item.id] || ""}
+                      onChange={e => setChapterTitles(prev => ({ ...prev, [item.id]: e.target.value }))}
+                      placeholder={`Chapter ${idx + 1} title… (e.g. "The Beginning")`}
+                      maxLength={60}
+                      style={{
+                        flex: 1, background: "rgba(0,0,0,0.3)",
+                        border: `1px solid ${chapterTitles[item.id] ? "rgba(6,182,212,0.4)" : "rgba(255,255,255,0.08)"}`,
+                        borderRadius: 10, padding: "9px 14px",
+                        color: "#fff", fontSize: 14, outline: "none",
+                      }}
+                    />
+                    {chapterTitles[item.id] && (
+                      <div style={{
+                        padding: "4px 10px", borderRadius: 8,
+                        background: "rgba(6,182,212,0.1)", border: "1px solid rgba(6,182,212,0.2)",
+                        color: "#22d3ee", fontSize: 11, fontWeight: 600, flexShrink: 0,
+                      }}>
+                        ✓
+                      </div>
+                    )}
+                  </div>
+                ))}
+
+                {/* Preview example */}
+                <div style={{ marginTop: 8, borderRadius: 12, overflow: "hidden", border: "1px solid rgba(6,182,212,0.2)", position: "relative" }}>
+                  <div style={{ background: "#0f172a", padding: "16px 20px", position: "relative", aspectRatio: "16/4", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.72)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <div style={{ textAlign: "center" }}>
+                        <div style={{ width: "100%", height: 3, background: "#06b6d4", marginBottom: 10 }} />
+                        <p style={{ fontSize: 18, fontWeight: 800, color: "#fff", textShadow: "2px 2px 6px rgba(0,0,0,0.9)", letterSpacing: "0.02em" }}>
+                          {Object.values(chapterTitles).find(t => t) || "Chapter Title Preview"}
+                        </p>
+                      </div>
+                    </div>
+                    <p style={{ position: "absolute", bottom: 6, right: 10, fontSize: 10, color: "#4b5563" }}>preview — appears first 3s of scene</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {chaptersOn && media.length === 0 && (
+              <p style={{ fontSize: 13, color: "#6b7280", marginTop: 12 }}>Upload your footage above first, then come back to name each chapter.</p>
+            )}
           </div>
         </>
       )}

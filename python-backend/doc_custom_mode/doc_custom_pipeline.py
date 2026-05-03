@@ -190,12 +190,74 @@ def _cinematic_grade(vf_base: str = "") -> str:
     return f"{vf_base},{grade}" if vf_base else grade
 
 
+def _apply_chapter_title(clip_path: Path, title: str, work_dir: Path, idx: int) -> Path:
+    """Burn a bold chapter title card overlay on the first 3 seconds of a clip."""
+    if not title.strip():
+        return clip_path
+
+    out = work_dir / f"seg_{idx:03d}_titled.mp4"
+    # Escape chars that break ffmpeg drawtext
+    safe = (
+        title.strip()
+        .replace("\\", "\\\\")
+        .replace("'", "\u2019")   # curly apostrophe — avoids shell quoting issues
+        .replace(":", "\\:")
+        .replace("%", "\\%")
+    )
+    # Two-layer effect:
+    #  1) semi-transparent dark bar behind text  (drawbox)
+    #  2) large white text centred  (drawtext)
+    #  3) thin teal accent line just above text  (drawbox, teal)
+    # All visible for first 3 s, matched with a gentle fade-in via alpha trick.
+    bar_h = 110   # height of dark backing bar
+    bar_y = f"(h-{bar_h})/2"
+    text_y = f"(h-text_h)/2"
+    accent_y = f"(h-{bar_h})/2"
+
+    vf = (
+        f"drawbox=x=0:y={bar_y}:w=iw:h={bar_h}:color=black@0.72:t=fill:enable='between(t,0,3)',"
+        f"drawbox=x=0:y={accent_y}:w=iw:h=4:color=0x06b6d4@1:t=fill:enable='between(t,0,3)',"
+        f"drawtext=text='{safe}':fontsize=62:fontcolor=white:x=(w-text_w)/2:y={text_y}:"
+        f"enable='between(t,0,3)':shadowcolor=black@0.9:shadowx=2:shadowy=2:"
+        f"fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    )
+
+    r = _run([
+        "ffmpeg", "-y", "-i", str(clip_path),
+        "-vf", vf,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
+        "-c:a", "copy",
+        str(out),
+    ], timeout=180)
+
+    if r.returncode == 0 and out.exists():
+        return out
+
+    # Fallback: try without explicit font path
+    vf_nofont = (
+        f"drawbox=x=0:y={bar_y}:w=iw:h={bar_h}:color=black@0.72:t=fill:enable='between(t,0,3)',"
+        f"drawbox=x=0:y={accent_y}:w=iw:h=4:color=0x06b6d4@1:t=fill:enable='between(t,0,3)',"
+        f"drawtext=text='{safe}':fontsize=62:fontcolor=white:x=(w-text_w)/2:y={text_y}:"
+        f"enable='between(t,0,3)':shadowcolor=black@0.9:shadowx=2:shadowy=2"
+    )
+    r2 = _run([
+        "ffmpeg", "-y", "-i", str(clip_path),
+        "-vf", vf_nofont,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
+        "-c:a", "copy",
+        str(out),
+    ], timeout=180)
+
+    return out if (r2.returncode == 0 and out.exists()) else clip_path
+
+
 def run_doc_custom(
     job_id: str,
     media_paths: List[Tuple[Path, str]],   # (path, "image"|"video")
     script: str,
     voice: str,
     jobs: dict,
+    chapter_titles: Optional[List[str]] = None,
 ):
     def progress(pct: int, msg: str, status: str = None):
         jobs[job_id]["progress"] = pct
@@ -231,6 +293,10 @@ def run_doc_custom(
                 zoom_counter += 1
             else:
                 _build_video_clip(mpath, out, clip_dur)
+
+            # Burn chapter title overlay if provided
+            if chapter_titles and i < len(chapter_titles) and chapter_titles[i]:
+                out = _apply_chapter_title(out, chapter_titles[i], work_dir, i)
 
             clips.append(out)
             pct = 20 + int(35 * (i + 1) / n)
