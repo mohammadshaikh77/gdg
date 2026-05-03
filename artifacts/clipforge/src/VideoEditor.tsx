@@ -451,21 +451,24 @@ export default function VideoEditor({
                                 flex: `0 0 ${w}px`, height: "100%",
                                 background: selectedIdx === i && viewMode === "clip" ? "rgba(59,130,246,0.6)" : "rgba(59,130,246,0.25)",
                                 border: `1px solid rgba(59,130,246,0.5)`,
-                                display: "flex", alignItems: "center", justifyContent: "center",
+                                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start",
                                 cursor: "pointer", position: "relative", overflow: "hidden",
-                                transition: "all 0.1s",
+                                transition: "all 0.1s", padding: "2px",
                               }}
                             >
                               {clip.thumb && (
                                 <img
                                   src={`${API}${clip.thumb}`}
-                                  style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", opacity: 0.35 }}
+                                  style={{ width: "100%", height: "50%", objectFit: "cover", opacity: 0.8 }}
                                   onError={() => {}}
                                 />
                               )}
-                              <span style={{ fontSize: 9, color: "#fff", fontWeight: 700, zIndex: 1, textAlign: "center", padding: "4px" }}>
-                                {clip.label}
-                              </span>
+                              <div style={{ fontSize: 7, color: "#fff", fontWeight: 600, zIndex: 1, textAlign: "center", width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "1px" }}>
+                                {clip.filename.split(".")[0]}
+                              </div>
+                              <div style={{ fontSize: 6, color: "#aaa", zIndex: 1, textAlign: "center" }}>
+                                {fmt(dur)}
+                              </div>
                             </div>
                           );
                         })}
