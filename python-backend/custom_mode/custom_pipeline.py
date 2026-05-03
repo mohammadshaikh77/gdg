@@ -10,7 +10,48 @@ from gtts import gTTS
 WORK_DIR = Path("/tmp/clipforge_custom")
 WORK_DIR.mkdir(parents=True, exist_ok=True)
 
-TRANSITION = 0.5  # crossfade seconds between images
+TRANSITION = 0.6  # crossfade seconds between images
+
+# Cycle through these xfade transitions for variety
+XFADE_TRANSITIONS = [
+    "fade",
+    "slideleft",
+    "slideright",
+    "circleopen",
+    "dissolve",
+    "wipeleft",
+    "wiperight",
+    "slideup",
+]
+
+# Ken Burns: alternating zoom directions for each image
+# Each tuple is (zoom_expr, x_expr, y_expr)
+ZOOM_STYLES = [
+    # 0: slow zoom IN — centre
+    (
+        "min(zoom+0.0006,1.12)",
+        "iw/2-(iw/zoom/2)",
+        "ih/2-(ih/zoom/2)",
+    ),
+    # 1: slow zoom OUT — centre
+    (
+        "if(eq(on,1),1.12,max(1,zoom-0.0006))",
+        "iw/2-(iw/zoom/2)",
+        "ih/2-(ih/zoom/2)",
+    ),
+    # 2: zoom IN + drift up
+    (
+        "min(zoom+0.0006,1.12)",
+        "iw/2-(iw/zoom/2)",
+        "ih*0.35-(ih/zoom/2)",
+    ),
+    # 3: zoom IN + drift down
+    (
+        "min(zoom+0.0006,1.12)",
+        "iw/2-(iw/zoom/2)",
+        "ih*0.65-(ih/zoom/2)",
+    ),
+]
 
 
 def _run(cmd: list) -> subprocess.CompletedProcess:
@@ -153,19 +194,44 @@ def run_custom(job_id: str, image_paths: List[Path], script: str, voice: str, jo
             ])
             scaled.append(out)
 
-        progress(35, "Building video clips…", "clips")
+        progress(35, "Adding zoom effects to images…", "clips")
         clips = []
         for i, img in enumerate(scaled):
             out = work_dir / f"clip_{i:02d}.mp4"
             clip_dur = (img_dur + TRANSITION) if i < n - 1 else img_dur
-            _run([
-                "ffmpeg", "-y", "-loop", "1", "-t", str(clip_dur), "-i", str(img),
-                "-vf", "scale=720:1280,setsar=1",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", str(out),
-            ])
-            clips.append(out)
+            total_frames = max(30, int(clip_dur * 30))
 
-        progress(55, "Combining with transitions…", "merging")
+            # Pick Ken Burns style cycling through ZOOM_STYLES
+            zoom_expr, x_expr, y_expr = ZOOM_STYLES[i % len(ZOOM_STYLES)]
+
+            # Upscale 15% first so zoompan never hits black borders
+            vf = (
+                "scale=828:1474:force_original_aspect_ratio=increase,"
+                "crop=828:1474,"
+                f"zoompan=z='{zoom_expr}':x='{x_expr}':y='{y_expr}'"
+                f":d={total_frames}:s=720x1280:fps=30,"
+                "setsar=1"
+            )
+            r = _run([
+                "ffmpeg", "-y", "-loop", "1", "-t", str(clip_dur),
+                "-i", str(img),
+                "-vf", vf,
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+                str(out),
+            ])
+            if r.returncode != 0:
+                # Fallback: plain scaled clip (no zoom) if zoompan fails
+                _run([
+                    "ffmpeg", "-y", "-loop", "1", "-t", str(clip_dur),
+                    "-i", str(img),
+                    "-vf", "scale=720:1280,setsar=1",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+                    str(out),
+                ])
+            clips.append(out)
+            progress(35 + int(20 * (i + 1) / n), f"Zoom effect {i+1}/{n}…", "clips")
+
+        progress(55, "Combining with cinematic transitions…", "merging")
         merged = work_dir / "merged.mp4"
 
         if n == 1:
@@ -175,21 +241,20 @@ def run_custom(job_id: str, image_paths: List[Path], script: str, voice: str, jo
             for c in clips:
                 inputs += ["-i", str(c)]
 
-            scale_parts = [
-                f"[{i}:v]scale=720:1280,setsar=1[v{i}]" for i in range(n)
-            ]
+            # No extra scale needed — clips are already 720x1280 from zoompan
             xfade_parts = []
-            prev = "v0"
+            prev = "0:v"
             for i in range(1, n):
                 offset = i * img_dur
                 out_label = f"x{i}"
+                trans = XFADE_TRANSITIONS[(i - 1) % len(XFADE_TRANSITIONS)]
                 xfade_parts.append(
-                    f"[{prev}][v{i}]xfade=transition=fade:"
+                    f"[{prev}][{i}:v]xfade=transition={trans}:"
                     f"duration={TRANSITION:.3f}:offset={offset:.3f}[{out_label}]"
                 )
                 prev = out_label
 
-            fc = ";".join(scale_parts + xfade_parts)
+            fc = ";".join(xfade_parts)
             r = _run([
                 "ffmpeg", "-y", *inputs,
                 "-filter_complex", fc,
@@ -198,7 +263,7 @@ def run_custom(job_id: str, image_paths: List[Path], script: str, voice: str, jo
                 str(merged),
             ])
             if r.returncode != 0:
-                # fallback: simple concat without transitions
+                # Fallback: plain concat without transitions
                 txt = work_dir / "concat.txt"
                 txt.write_text("\n".join(f"file '{c}'" for c in clips))
                 _run([
