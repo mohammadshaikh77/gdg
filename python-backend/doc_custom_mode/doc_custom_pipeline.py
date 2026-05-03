@@ -66,10 +66,12 @@ def _generate_voice(script: str, work_dir: Path, voice: str) -> Path:
     final_mp3 = work_dir / "voice.mp3"
 
     voice_map = {
-        "deep_male": ("en-US-ChristopherNeural", "+5%", "-8Hz"),
-        "female":    ("en-US-JennyNeural",       "+5%", "+0Hz"),
-        "british":   ("en-GB-RyanNeural",         "+5%", "-4Hz"),
-        "narrator":  ("en-US-GuyNeural",          "+0%", "-4Hz"),
+        "deep_male":     ("en-US-ChristopherNeural", "+5%", "-8Hz"),
+        "female":        ("en-US-JennyNeural",       "+5%", "+0Hz"),
+        "british":       ("en-GB-RyanNeural",        "+5%", "-4Hz"),
+        "narrator":      ("en-US-GuyNeural",         "+0%", "-4Hz"),
+        "indian_male":   ("en-IN-PrabhatNeural",     "+0%", "+0Hz"),
+        "indian_female": ("en-IN-NeerjaNeural",      "+0%", "+2Hz"),
     }
     voice_name, rate, pitch = voice_map.get(voice, voice_map["narrator"])
 

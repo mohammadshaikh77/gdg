@@ -25,14 +25,20 @@ VOICE_PREVIEW_DIR = Path("/tmp/clipforge_voice_previews")
 VOICE_PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
 VOICE_MAP = {
-    "narrator":  ("en-US-GuyNeural",          "+0%", "-4Hz"),
-    "deep_male": ("en-US-ChristopherNeural",  "+5%", "-8Hz"),
-    "female":    ("en-US-JennyNeural",        "+5%", "+0Hz"),
-    "british":   ("en-GB-RyanNeural",         "+5%", "-4Hz"),
+    "narrator":      ("en-US-GuyNeural",          "+0%", "-4Hz"),
+    "deep_male":     ("en-US-ChristopherNeural",  "+5%", "-8Hz"),
+    "female":        ("en-US-JennyNeural",        "+5%", "+0Hz"),
+    "british":       ("en-GB-RyanNeural",         "+5%", "-4Hz"),
+    "indian_male":   ("en-IN-PrabhatNeural",      "+0%", "+0Hz"),
+    "indian_female": ("en-IN-NeerjaNeural",       "+0%", "+2Hz"),
 }
 _VOICE_PREVIEW_SCRIPT = (
     "Hello. I will be narrating your documentary today. "
     "This is exactly how your story will sound, with my voice reading every word of your script."
+)
+_HINGLISH_PREVIEW_SCRIPT = (
+    "Yaar, aaj hum baat karenge ek aisi story ke baare mein jo truly incredible hai. "
+    "This documentary will take you on a journey that you will never forget."
 )
 
 app = FastAPI(title="ClipForge API", root_path="/proc")
@@ -481,10 +487,15 @@ async def doc_custom_voice_preview(voice_id: str):
     if not preview_path.exists():
         voice_name, rate, pitch = VOICE_MAP[voice_id]
         raw_mp3 = VOICE_PREVIEW_DIR / f"{voice_id}_raw.mp3"
+        preview_text = (
+            _HINGLISH_PREVIEW_SCRIPT
+            if voice_id.startswith("indian")
+            else _VOICE_PREVIEW_SCRIPT
+        )
         try:
             import edge_tts as _edge_tts
             comm = _edge_tts.Communicate(
-                text=_VOICE_PREVIEW_SCRIPT, voice=voice_name, rate=rate, pitch=pitch
+                text=preview_text, voice=voice_name, rate=rate, pitch=pitch
             )
             await comm.save(str(raw_mp3))
         except Exception:

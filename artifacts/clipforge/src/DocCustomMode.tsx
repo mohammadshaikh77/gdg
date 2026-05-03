@@ -28,10 +28,12 @@ type JobState = {
 };
 
 const VOICE_OPTIONS = [
-  { value: "narrator", label: "🎙️ Documentary Narrator (default)" },
-  { value: "deep_male", label: "🔊 Deep Male (Christopher)" },
-  { value: "female",    label: "👩 Female (Jenny)" },
-  { value: "british",   label: "🇬🇧 British Male (Ryan)" },
+  { value: "narrator",      label: "🎙️ Documentary Narrator",  desc: "Deep American male, classic doc style" },
+  { value: "deep_male",     label: "🔊 Deep Male",             desc: "Rich & authoritative (Christopher)" },
+  { value: "female",        label: "👩 Female",                desc: "Clear & engaging (Jenny)" },
+  { value: "british",       label: "🇬🇧 British Male",          desc: "Polished BBC accent (Ryan)" },
+  { value: "indian_male",   label: "🇮🇳 Indian Male",           desc: "Natural Indian accent, Hinglish ready (Prabhat)" },
+  { value: "indian_female", label: "🇮🇳 Indian Female",         desc: "Warm Indian accent, Hinglish ready (Neerja)" },
 ];
 
 const STATUS_STEPS = [
@@ -380,12 +382,13 @@ export default function DocCustomMode() {
                     <button onClick={() => setVoice(opt.value)} style={{
                       width: "100%", padding: "12px 16px",
                       background: "none", border: "none", cursor: "pointer",
-                      color: isSelected ? "#22d3ee" : "#9ca3af",
-                      fontWeight: 700, fontSize: 13, textAlign: "left",
-                      display: "flex", alignItems: "center", justifyContent: "space-between",
+                      textAlign: "left",
                     }}>
-                      <span>{opt.label}</span>
-                      {isSelected && <span style={{ fontSize: 10, color: "#06b6d4", fontWeight: 700 }}>✓ SELECTED</span>}
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 3 }}>
+                        <span style={{ color: isSelected ? "#22d3ee" : "#e5e7eb", fontWeight: 700, fontSize: 13 }}>{opt.label}</span>
+                        {isSelected && <span style={{ fontSize: 10, color: "#06b6d4", fontWeight: 700 }}>✓</span>}
+                      </div>
+                      <p style={{ fontSize: 11, color: "#6b7280", margin: 0, lineHeight: 1.4 }}>{opt.desc}</p>
                     </button>
 
                     {/* Bottom row — preview button */}
