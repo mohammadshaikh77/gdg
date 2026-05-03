@@ -36,29 +36,50 @@ const SOURCE_EMOJI: Record<string, string> = {
   "Wikimedia Commons": "🟣",
 };
 
+type SourceKey = "all" | "pexels" | "pixabay" | "wikimedia";
+
+const SOURCE_OPTIONS: { key: SourceKey; label: string; emoji: string; color: string; border: string; glow: string }[] = [
+  { key: "all",      label: "All Sources",       emoji: "✨", color: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.45)", glow: "rgba(245,158,11,0.3)" },
+  { key: "pexels",   label: "Pexels",            emoji: "🟢", color: "rgba(5,200,122,0.15)",  border: "rgba(5,200,122,0.5)",   glow: "rgba(5,200,122,0.3)"  },
+  { key: "pixabay",  label: "Pixabay",           emoji: "🔵", color: "rgba(34,131,255,0.15)", border: "rgba(34,131,255,0.5)",  glow: "rgba(34,131,255,0.3)" },
+  { key: "wikimedia",label: "Wikimedia Commons", emoji: "🟣", color: "rgba(168,85,247,0.15)", border: "rgba(168,85,247,0.5)",  glow: "rgba(168,85,247,0.3)" },
+];
+
 export default function FootageFinder() {
-  const [prompt, setPrompt]           = useState("");
-  const [results, setResults]         = useState<FootageResult[]>([]);
-  const [currentIdx, setCurrentIdx]   = useState(0);
-  const [seenIds, setSeenIds]         = useState<string[]>([]);
-  const [page, setPage]               = useState(1);
-  const [loading, setLoading]         = useState(false);
-  const [retrying, setRetrying]       = useState(false);
-  const [error, setError]             = useState<string | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [videoError, setVideoError]   = useState(false);
+  const [prompt, setPrompt]               = useState("");
+  const [selectedSource, setSelectedSource] = useState<SourceKey>("all");
+  const [results, setResults]             = useState<FootageResult[]>([]);
+  const [currentIdx, setCurrentIdx]       = useState(0);
+  const [seenIds, setSeenIds]             = useState<string[]>([]);
+  const [page, setPage]                   = useState(1);
+  const [loading, setLoading]             = useState(false);
+  const [retrying, setRetrying]           = useState(false);
+  const [error, setError]                 = useState<string | null>(null);
+  const [hasSearched, setHasSearched]     = useState(false);
+  const [videoError, setVideoError]       = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const resetSearch = () => {
+    setResults([]); setCurrentIdx(0); setSeenIds([]);
+    setHasSearched(false); setError(null); setPage(1);
+  };
+
+  const handleSourceChange = (src: SourceKey) => {
+    setSelectedSource(src);
+    resetSearch();
+  };
 
   const fetchResults = useCallback(async (
     q: string,
     pg: number,
     exclude: string[],
-    append: boolean,
+    src: SourceKey,
   ) => {
     const params = new URLSearchParams({
       query: q,
       page: String(pg),
       exclude_ids: exclude.join(","),
+      source: src,
     });
     const r = await fetch(`${API}/api/footage-finder/search?${params}`);
     if (!r.ok) throw new Error("Search failed");
@@ -73,7 +94,7 @@ export default function FootageFinder() {
     setHasSearched(false);
     setVideoError(false);
     try {
-      const res = await fetchResults(prompt.trim(), 1, [], false);
+      const res = await fetchResults(prompt.trim(), 1, [], selectedSource);
       if (!res.length) {
         setError("No footage found for that prompt. Try different words.");
         return;
@@ -106,10 +127,9 @@ export default function FootageFinder() {
     setError(null);
     try {
       const nextPage = page + 1;
-      const newRes = await fetchResults(prompt.trim(), nextPage, seenIds, true);
+      const newRes = await fetchResults(prompt.trim(), nextPage, seenIds, selectedSource);
       if (!newRes.length) {
-        // Wrap around — fresh search from page 1
-        const fresh = await fetchResults(prompt.trim(), 1, seenIds, false);
+        const fresh = await fetchResults(prompt.trim(), 1, seenIds, selectedSource);
         if (!fresh.length) {
           setError("No more results found. Try a different prompt.");
           return;
@@ -139,21 +159,52 @@ export default function FootageFinder() {
     <div style={{ maxWidth: 860, margin: "0 auto" }}>
 
       {/* Header */}
-      <div style={{ textAlign: "center", marginBottom: 40 }}>
+      <div style={{ textAlign: "center", marginBottom: 32 }}>
         <div style={{ fontSize: 44, marginBottom: 12 }}>🔍</div>
         <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 12 }}>
           Footage <span style={{ background: grad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Finder</span>
         </h1>
-        <p style={{ fontSize: 16, color: "#9ca3af", maxWidth: 560, margin: "0 auto" }}>
-          Describe exactly what you want to see. We search Pexels, Pixabay, and Wikimedia Commons simultaneously and surface the best match — no editing, just the footage.
+        <p style={{ fontSize: 15, color: "#9ca3af", maxWidth: 500, margin: "0 auto" }}>
+          Describe exactly what you want to see and pick your source — no editing, just the footage.
         </p>
-        <div style={{ display: "flex", justifyContent: "center", gap: 12, marginTop: 16 }}>
-          {(["Pexels", "Pixabay", "Wikimedia Commons"] as const).map(s => (
-            <span key={s} style={{ fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 99, background: SOURCE_COLORS[s], border: `1px solid ${SOURCE_BORDERS[s]}`, color: "#e5e7eb" }}>
-              {SOURCE_EMOJI[s]} {s}
-            </span>
-          ))}
+      </div>
+
+      {/* Source selector */}
+      <div style={{ marginBottom: 20 }}>
+        <p style={{ fontSize: 12, fontWeight: 600, color: "#6b7280", letterSpacing: "0.05em", marginBottom: 10, textAlign: "center" }}>
+          SEARCH IN
+        </p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+          {SOURCE_OPTIONS.map(opt => {
+            const active = selectedSource === opt.key;
+            return (
+              <button
+                key={opt.key}
+                onClick={() => handleSourceChange(opt.key)}
+                style={{
+                  padding: "10px 20px", borderRadius: 12, border: `1.5px solid ${active ? opt.border : "rgba(255,255,255,0.08)"}`,
+                  background: active ? opt.color : "rgba(255,255,255,0.03)",
+                  color: active ? "#f9fafb" : "#6b7280",
+                  fontWeight: active ? 700 : 500, fontSize: 13,
+                  cursor: "pointer", transition: "all 0.15s",
+                  boxShadow: active ? `0 0 18px ${opt.glow}` : "none",
+                  display: "flex", alignItems: "center", gap: 6,
+                }}
+              >
+                <span>{opt.emoji}</span>
+                <span>{opt.label}</span>
+                {active && (
+                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: opt.border, marginLeft: 2 }} />
+                )}
+              </button>
+            );
+          })}
         </div>
+        {selectedSource !== "all" && (
+          <p style={{ fontSize: 11, color: "#4b5563", textAlign: "center", marginTop: 8 }}>
+            Only searching <strong style={{ color: "#9ca3af" }}>{SOURCE_OPTIONS.find(o => o.key === selectedSource)?.label}</strong> · <button onClick={() => handleSourceChange("all")} style={{ background: "none", border: "none", color: "#f59e0b", cursor: "pointer", fontSize: 11, padding: 0 }}>search all sources</button>
+          </p>
+        )}
       </div>
 
       {/* Search box */}
@@ -207,9 +258,11 @@ export default function FootageFinder() {
         <div style={{ ...card, textAlign: "center", padding: 48 }}>
           <div style={{ fontSize: 36, marginBottom: 16 }}>⏳</div>
           <p style={{ color: "#9ca3af", fontSize: 15, fontWeight: 600 }}>
-            {retrying ? "Finding the next match…" : "Searching Pexels & Pixabay…"}
+            {retrying ? "Finding the next match…" : `Searching ${SOURCE_OPTIONS.find(o => o.key === selectedSource)?.label ?? "all sources"}…`}
           </p>
-          <p style={{ color: "#4b5563", fontSize: 13, marginTop: 6 }}>Comparing across both libraries for the best visual match</p>
+          <p style={{ color: "#4b5563", fontSize: 13, marginTop: 6 }}>
+            {selectedSource === "all" ? "Comparing across all three libraries for the best visual match" : `Querying ${SOURCE_OPTIONS.find(o => o.key === selectedSource)?.label} for the best match`}
+          </p>
           <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 20 }}>
             {[0,1,2].map(i => (
               <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: "#f59e0b", animation: `pulse 1.2s ${i * 0.2}s ease-in-out infinite` }} />
@@ -353,7 +406,7 @@ export default function FootageFinder() {
 
               {/* New search */}
               <button
-                onClick={() => { setResults([]); setCurrentIdx(0); setSeenIds([]); setHasSearched(false); setError(null); setPage(1); setPrompt(""); }}
+                onClick={() => { resetSearch(); setPrompt(""); }}
                 style={{
                   padding: "11px 18px", borderRadius: 12,
                   border: "1px solid rgba(255,255,255,0.08)",

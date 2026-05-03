@@ -491,10 +491,15 @@ async def footage_finder_search(
     query: str = Query(...),
     exclude_ids: str = Query(""),
     page: int = Query(1),
+    source: str = Query("all"),   # "all" | "pexels" | "pixabay" | "wikimedia"
 ):
     pexels_key  = os.getenv("PEXELS_API_KEY",  "")
     pixabay_key = os.getenv("PIXABAY_API_KEY", "")
     exclude = set(x for x in exclude_ids.split(",") if x)
+
+    use_pexels    = source in ("all", "pexels")
+    use_pixabay   = source in ("all", "pixabay")
+    use_wikimedia = source in ("all", "wikimedia")
 
     pexels_results:    list = []
     pixabay_results:   list = []
@@ -504,7 +509,7 @@ async def footage_finder_search(
         coros = []
 
         # ── Pexels ──────────────────────────────────────────────────────────
-        if pexels_key:
+        if use_pexels and pexels_key:
             coros.append(("pexels", client.get(
                 "https://api.pexels.com/videos/search",
                 params={"query": query, "per_page": 15, "page": page, "orientation": "landscape"},
@@ -512,7 +517,7 @@ async def footage_finder_search(
             )))
 
         # ── Pixabay ─────────────────────────────────────────────────────────
-        if pixabay_key:
+        if use_pixabay and pixabay_key:
             coros.append(("pixabay", client.get(
                 "https://pixabay.com/api/videos/",
                 params={"key": pixabay_key, "q": query, "per_page": 15, "page": page,
@@ -520,23 +525,24 @@ async def footage_finder_search(
             )))
 
         # ── Wikimedia Commons (free, no key) ─────────────────────────────────
-        coros.append(("wikimedia", client.get(
-            "https://commons.wikimedia.org/w/api.php",
-            params={
-                "action":       "query",
-                "generator":    "search",
-                "gsrsearch":    f"filetype:video {query}",
-                "gsrnamespace": "6",
-                "gsrlimit":     "20",
-                "prop":         "videoinfo",
-                "viprop":       "url|size|mime|duration|extmetadata",
-                "viurlwidth":   "1280",
-                "format":       "json",
-            },
-            headers={
-                "User-Agent": "ClipForge/1.0 (video footage search app; contact@clipforge.app) httpx/0.27",
-            },
-        )))
+        if use_wikimedia:
+            coros.append(("wikimedia", client.get(
+                "https://commons.wikimedia.org/w/api.php",
+                params={
+                    "action":       "query",
+                    "generator":    "search",
+                    "gsrsearch":    f"filetype:video {query}",
+                    "gsrnamespace": "6",
+                    "gsrlimit":     "20",
+                    "prop":         "videoinfo",
+                    "viprop":       "url|size|mime|duration|extmetadata",
+                    "viurlwidth":   "1280",
+                    "format":       "json",
+                },
+                headers={
+                    "User-Agent": "ClipForge/1.0 (video footage search app; contact@clipforge.app) httpx/0.27",
+                },
+            )))
 
         responses = await asyncio.gather(*[c[1] for c in coros], return_exceptions=True)
 
