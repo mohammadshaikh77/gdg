@@ -114,3 +114,9 @@ id = "LGQ86ta-GD3rfiu0x-2S0"
 uri = "file://horror_under60.mp4"
 type = "video"
 title = "Horror Mode — The Bunny Man (41s, under 60s ✓)"
+
+[[outputs]]
+id = "1dc_hGnRt2ejnC3VzpVw2"
+uri = "file://horror_deep_voice.mp4"
+type = "video"
+title = "Horror Mode — Deep Man Voice (40s)"

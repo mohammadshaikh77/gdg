@@ -168,27 +168,29 @@ def _generate_possessed_voice(text: str, out_path: Path):
         import edge_tts
         communicate = edge_tts.Communicate(
             text=text,
-            voice="en-US-AnaNeural",
-            rate="+5%",    # slightly faster to keep video under 60s
-            pitch="+0Hz",  # keep natural child pitch
+            voice="en-US-ChristopherNeural",
+            rate="+5%",     # slightly faster to keep video under 60s
+            pitch="-8Hz",   # push pitch lower for extra depth
         )
         await communicate.save(str(raw_mp3))
 
     try:
         asyncio.run(_synth())
     except Exception:
-        # fallback to gTTS high-pitch
-        tts = gTTS(text=text, lang="en", slow=False, tld="com.au")
+        # fallback to gTTS
+        tts = gTTS(text=text, lang="en", slow=False)
         tts.save(str(raw_mp3))
 
-    # Apply child-horror FX:
-    # 1. aecho: ghostly reverb/room feel
-    # 2. highpass: remove deep bass so it stays bright & child-like
-    # 3. slight chorus: eerie doubling effect
+    # Deep male horror narrator FX:
+    # 1. aecho: ghostly cave-like reverb
+    # 2. lowpass: keep the warmth, remove harsh highs
+    # 3. bass boost via equalizer
+    # 4. volume bump
     audio_filter = (
-        "aecho=0.6:0.7:60:0.2,"
-        "highpass=f=180,"
-        "volume=1.3"
+        "aecho=0.5:0.6:80:0.25,"
+        "lowpass=f=8000,"
+        "equalizer=f=120:t=o:width=200:g=3,"
+        "volume=1.4"
     )
     result = _run([
         "ffmpeg", "-y", "-i", str(raw_mp3),
