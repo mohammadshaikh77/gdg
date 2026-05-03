@@ -11,7 +11,7 @@ const card: React.CSSProperties = {
 
 type FootageResult = {
   id: string;
-  source: "Pexels" | "Pixabay";
+  source: "Pexels" | "Pixabay" | "Wikimedia Commons";
   url: string;
   thumbnail: string | null;
   duration: number;
@@ -21,12 +21,19 @@ type FootageResult = {
 };
 
 const SOURCE_COLORS: Record<string, string> = {
-  Pexels:  "rgba(5,200,122,0.15)",
-  Pixabay: "rgba(34,131,255,0.15)",
+  "Pexels":            "rgba(5,200,122,0.15)",
+  "Pixabay":           "rgba(34,131,255,0.15)",
+  "Wikimedia Commons": "rgba(168,85,247,0.15)",
 };
 const SOURCE_BORDERS: Record<string, string> = {
-  Pexels:  "rgba(5,200,122,0.4)",
-  Pixabay: "rgba(34,131,255,0.4)",
+  "Pexels":            "rgba(5,200,122,0.4)",
+  "Pixabay":           "rgba(34,131,255,0.4)",
+  "Wikimedia Commons": "rgba(168,85,247,0.45)",
+};
+const SOURCE_EMOJI: Record<string, string> = {
+  "Pexels":            "🟢",
+  "Pixabay":           "🔵",
+  "Wikimedia Commons": "🟣",
 };
 
 export default function FootageFinder() {
@@ -137,13 +144,13 @@ export default function FootageFinder() {
         <h1 style={{ fontSize: 32, fontWeight: 900, marginBottom: 12 }}>
           Footage <span style={{ background: grad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Finder</span>
         </h1>
-        <p style={{ fontSize: 16, color: "#9ca3af", maxWidth: 520, margin: "0 auto" }}>
-          Describe exactly what you want to see. We'll search Pexels + Pixabay and surface the best match — no editing, just the footage.
+        <p style={{ fontSize: 16, color: "#9ca3af", maxWidth: 560, margin: "0 auto" }}>
+          Describe exactly what you want to see. We search Pexels, Pixabay, and Wikimedia Commons simultaneously and surface the best match — no editing, just the footage.
         </p>
         <div style={{ display: "flex", justifyContent: "center", gap: 12, marginTop: 16 }}>
-          {["Pexels", "Pixabay"].map(s => (
+          {(["Pexels", "Pixabay", "Wikimedia Commons"] as const).map(s => (
             <span key={s} style={{ fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 99, background: SOURCE_COLORS[s], border: `1px solid ${SOURCE_BORDERS[s]}`, color: "#e5e7eb" }}>
-              {s === "Pexels" ? "🟢" : "🔵"} {s}
+              {SOURCE_EMOJI[s]} {s}
             </span>
           ))}
         </div>
@@ -251,7 +258,7 @@ export default function FootageFinder() {
               borderRadius: 99, padding: "4px 12px", fontSize: 12, fontWeight: 700, color: "#fff",
               backdropFilter: "blur(8px)",
             }}>
-              {current.source === "Pexels" ? "🟢" : "🔵"} {current.source}
+              {SOURCE_EMOJI[current.source]} {current.source}
             </div>
 
             {/* Duration badge */}

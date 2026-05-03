@@ -481,6 +481,11 @@ async def custom_status(job_id: str):
 # FOOTAGE FINDER ROUTES
 # ══════════════════════════════════════════════════════════════════════════════
 
+import re as _re
+
+def _strip_html(text: str) -> str:
+    return _re.sub(r"<[^>]+>", "", text).strip()
+
 @app.get("/api/footage-finder/search")
 async def footage_finder_search(
     query: str = Query(...),
@@ -491,28 +496,54 @@ async def footage_finder_search(
     pixabay_key = os.getenv("PIXABAY_API_KEY", "")
     exclude = set(x for x in exclude_ids.split(",") if x)
 
-    pexels_results: list  = []
-    pixabay_results: list = []
+    pexels_results:    list = []
+    pixabay_results:   list = []
+    wikimedia_results: list = []
 
-    async with httpx.AsyncClient(timeout=15) as client:
-        tasks = []
+    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
+        coros = []
+
+        # ── Pexels ──────────────────────────────────────────────────────────
         if pexels_key:
-            tasks.append(("pexels", client.get(
+            coros.append(("pexels", client.get(
                 "https://api.pexels.com/videos/search",
                 params={"query": query, "per_page": 15, "page": page, "orientation": "landscape"},
                 headers={"Authorization": pexels_key},
             )))
+
+        # ── Pixabay ─────────────────────────────────────────────────────────
         if pixabay_key:
-            tasks.append(("pixabay", client.get(
+            coros.append(("pixabay", client.get(
                 "https://pixabay.com/api/videos/",
                 params={"key": pixabay_key, "q": query, "per_page": 15, "page": page,
                         "video_type": "film", "safesearch": "true"},
             )))
 
-        responses = await asyncio.gather(*[t[1] for t in tasks], return_exceptions=True)
+        # ── Wikimedia Commons (free, no key) ─────────────────────────────────
+        coros.append(("wikimedia", client.get(
+            "https://commons.wikimedia.org/w/api.php",
+            params={
+                "action":       "query",
+                "generator":    "search",
+                "gsrsearch":    f"filetype:video {query}",
+                "gsrnamespace": "6",
+                "gsrlimit":     "20",
+                "prop":         "videoinfo",
+                "viprop":       "url|size|mime|duration|extmetadata",
+                "viurlwidth":   "1280",
+                "format":       "json",
+            },
+            headers={
+                "User-Agent": "ClipForge/1.0 (video footage search app; contact@clipforge.app) httpx/0.27",
+            },
+        )))
 
-        for (source, _), resp in zip(tasks, responses):
-            if isinstance(resp, Exception) or resp.status_code != 200:
+        responses = await asyncio.gather(*[c[1] for c in coros], return_exceptions=True)
+
+        for (source, _), resp in zip(coros, responses):
+            if isinstance(resp, Exception):
+                continue
+            if resp.status_code != 200:
                 continue
             data = resp.json()
 
@@ -531,13 +562,11 @@ async def footage_finder_search(
                     if not url:
                         continue
                     pexels_results.append({
-                        "id": vid_id,
-                        "source": "Pexels",
-                        "url": url,
+                        "id": vid_id, "source": "Pexels", "url": url,
                         "thumbnail": v.get("image"),
-                        "duration": v.get("duration", 0),
-                        "author": v.get("user", {}).get("name", ""),
-                        "page_url": v.get("url", ""),
+                        "duration":  v.get("duration", 0),
+                        "author":    v.get("user", {}).get("name", ""),
+                        "page_url":  v.get("url", ""),
                         "tags": "",
                     })
 
@@ -547,30 +576,68 @@ async def footage_finder_search(
                     if vid_id in exclude:
                         continue
                     videos = h.get("videos", {})
-                    clip = videos.get("large") or videos.get("medium") or videos.get("small") or {}
+                    clip = (videos.get("large") or videos.get("medium")
+                            or videos.get("small") or {})
                     url = clip.get("url")
                     if not url:
                         continue
                     pic = h.get("picture_id", "")
                     thumb = f"https://i.vimeocdn.com/video/{pic}_640x360.jpg" if pic else None
                     pixabay_results.append({
-                        "id": vid_id,
-                        "source": "Pixabay",
-                        "url": url,
+                        "id": vid_id, "source": "Pixabay", "url": url,
                         "thumbnail": thumb,
-                        "duration": h.get("duration", 0),
-                        "author": h.get("user", ""),
-                        "page_url": h.get("pageURL", ""),
-                        "tags": h.get("tags", ""),
+                        "duration":  h.get("duration", 0),
+                        "author":    h.get("user", ""),
+                        "page_url":  h.get("pageURL", ""),
+                        "tags":      h.get("tags", ""),
                     })
 
-    # Interleave Pexels and Pixabay for variety
+            elif source == "wikimedia":
+                pages = data.get("query", {}).get("pages", {})
+                for pid, page_data in pages.items():
+                    vi = page_data.get("videoinfo", [{}])[0]
+                    mime = vi.get("mime", "")
+                    raw_check = vi.get("url", "").lower()
+                    is_video = (
+                        "video" in mime
+                        or mime == "application/ogg"
+                        or raw_check.endswith((".ogv", ".webm", ".ogg", ".mp4"))
+                    )
+                    if not is_video:
+                        continue
+                    raw_url = vi.get("url", "")
+                    if not raw_url:
+                        continue
+                    clean_url = raw_url.split("?")[0]
+                    vid_id = f"wikimedia_{pid}"
+                    if vid_id in exclude:
+                        continue
+                    ext_meta = vi.get("extmetadata", {})
+                    artist = _strip_html(ext_meta.get("Artist", {}).get("value", ""))
+                    desc   = _strip_html(ext_meta.get("ImageDescription", {}).get("value", ""))
+                    cats   = _strip_html(ext_meta.get("Categories", {}).get("value", ""))
+                    # Build a thumbnail URL from Wikimedia Commons
+                    title_enc = page_data["title"].replace(" ", "_").replace("File:", "File:")
+                    thumb = vi.get("thumburl") or None
+                    dur = vi.get("duration") or 0
+                    page_url = f"https://commons.wikimedia.org/wiki/{title_enc}"
+                    wikimedia_results.append({
+                        "id": vid_id, "source": "Wikimedia Commons", "url": clean_url,
+                        "thumbnail": thumb,
+                        "duration":  round(float(dur), 1),
+                        "author":    artist or "Wikimedia Commons",
+                        "page_url":  page_url,
+                        "tags":      (desc or cats)[:120],
+                    })
+
+    # Round-robin interleave all three sources for maximum variety
+    buckets = [b for b in [pexels_results, pixabay_results, wikimedia_results] if b]
     results: list = []
-    for a, b in zip(pexels_results, pixabay_results):
-        results.append(a)
-        results.append(b)
-    results += pexels_results[len(pixabay_results):]
-    results += pixabay_results[len(pexels_results):]
+    max_len = max((len(b) for b in buckets), default=0)
+    for i in range(max_len):
+        for bucket in buckets:
+            if i < len(bucket):
+                results.append(bucket[i])
 
     return JSONResponse({"results": results, "query": query, "total": len(results)})
 
