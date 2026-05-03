@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import AutoMode from "./AutoMode";
 import HorrorMode from "./HorrorMode";
 import RedditMode from "./RedditMode";
+import CustomMode from "./CustomMode";
 
 const API = "/proc";
 
@@ -70,7 +71,7 @@ const card: React.CSSProperties = {
 // ── Root App ───────────────────────────────────────────────────────────────
 
 export default function App() {
-  const [mainTab, setMainTab] = useState<"shorts" | "documentary" | "auto" | "horror" | "reddit">("shorts");
+  const [mainTab, setMainTab] = useState<"shorts" | "documentary" | "auto" | "horror" | "reddit" | "custom">("shorts");
 
   // Handle OAuth redirect back from Google — switch to Auto tab so AutoMode can pick up params
   useEffect(() => {
@@ -84,7 +85,7 @@ export default function App() {
     <div style={{ minHeight: "100vh", color: "#f9fafb", background: "radial-gradient(ellipse at top, #1a0533 0%, #0a0a0f 60%)" }}>
       <Header mainTab={mainTab} setMainTab={setMainTab} />
       <main style={{ maxWidth: 900, margin: "0 auto", padding: "3rem 1.5rem" }}>
-        {mainTab === "shorts" ? <ShortsTab /> : mainTab === "documentary" ? <DocumentaryTab /> : mainTab === "auto" ? <AutoMode /> : mainTab === "reddit" ? <RedditMode /> : <HorrorMode />}
+        {mainTab === "shorts" ? <ShortsTab /> : mainTab === "documentary" ? <DocumentaryTab /> : mainTab === "auto" ? <AutoMode /> : mainTab === "reddit" ? <RedditMode /> : mainTab === "horror" ? <HorrorMode /> : <CustomMode />}
       </main>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
@@ -101,7 +102,7 @@ export default function App() {
 
 // ── Header ─────────────────────────────────────────────────────────────────
 
-function Header({ mainTab, setMainTab }: { mainTab: string; setMainTab: (t: "shorts" | "documentary" | "auto" | "horror" | "reddit") => void }) {
+function Header({ mainTab, setMainTab }: { mainTab: string; setMainTab: (t: "shorts" | "documentary" | "auto" | "horror" | "reddit" | "custom") => void }) {
   return (
     <header style={{ borderBottom: "1px solid rgba(255,255,255,0.05)", padding: "1rem 1.5rem" }}>
       <div style={{ maxWidth: 900, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
@@ -125,6 +126,7 @@ function Header({ mainTab, setMainTab }: { mainTab: string; setMainTab: (t: "sho
             ["auto",        "⚡ Auto Mode"],
             ["reddit",      "🔥 Reddit Mode"],
             ["horror",      "💀 Horror Mode"],
+            ["custom",      "🖼️ Custom Mode"],
           ] as const).map(([key, label]) => (
             <button key={key} onClick={() => setMainTab(key)} style={{
               padding: "7px 16px", borderRadius: 9, border: "none", cursor: "pointer",
@@ -135,18 +137,24 @@ function Header({ mainTab, setMainTab }: { mainTab: string; setMainTab: (t: "sho
                     ? "linear-gradient(135deg, #7f0000, #1a0000)"
                     : key === "reddit"
                       ? "linear-gradient(135deg, #FF4500, #FF6534)"
-                      : grad
+                      : key === "custom"
+                        ? "linear-gradient(135deg, #0ea5e9, #6366f1)"
+                        : grad
                 : "transparent",
               color: mainTab === key ? "#fff" : "#6b7280",
               fontWeight: 600, fontSize: 13, transition: "all 0.2s",
               position: "relative",
               boxShadow: mainTab === key && key === "horror" ? "0 0 12px rgba(180,0,0,0.5)"
                        : mainTab === key && key === "reddit"  ? "0 0 12px rgba(255,69,0,0.4)"
+                       : mainTab === key && key === "custom"  ? "0 0 12px rgba(99,102,241,0.4)"
                        : "none",
             }}>
               {label}
               {key === "auto" && mainTab !== "auto" && (
                 <span style={{ position: "absolute", top: -4, right: -4, width: 8, height: 8, borderRadius: "50%", background: "#f59e0b" }} />
+              )}
+              {key === "custom" && mainTab !== "custom" && (
+                <span style={{ position: "absolute", top: -4, right: -4, fontSize: 8, background: "linear-gradient(135deg,#0ea5e9,#6366f1)", color: "#fff", padding: "1px 4px", borderRadius: 4, fontWeight: 700 }}>NEW</span>
               )}
             </button>
           ))}
