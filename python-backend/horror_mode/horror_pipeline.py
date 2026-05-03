@@ -156,6 +156,84 @@ def _fallback_image(caption: str, out_path: Path, idx: int):
     ], timeout=30)
 
 
+# ─── Background music (ambient horror) ────────────────────────────────────────
+
+CREEPY_MUSIC_URL = "https://cdn.pixabay.com/download/audio/2022/03/24/audio_1e44dccb1e.mp3"  # "Ambient Dark" style
+# Fallback: use Pixabay API to search for creepy ambient music
+
+def _get_or_cache_bg_music(cache_dir: Path) -> Optional[Path]:
+    """Download and cache a creepy ambient music track."""
+    music_path = cache_dir / "bg_music.mp3"
+    if music_path.exists() and music_path.stat().st_size > 100_000:
+        return music_path
+    
+    # Try to fetch creepy ambient music
+    try:
+        import requests
+        # Pixabay has royalty-free creepy/horror music
+        pix_key = os.getenv("PIXABAY_API_KEY", "")
+        if pix_key:
+            search_url = f"https://pixabay.com/api/videos/?key={pix_key}&q=creepy+ambient+horror&order=relevance&per_page=1"
+            r = requests.get(search_url, timeout=10)
+            data = r.json()
+            if data.get("videos"):
+                # Get a creepy sound track
+                search_url = f"https://pixabay.com/api/?key={pix_key}&q=dark+ambient&type=all&order=relevance&per_page=1"
+                r = requests.get(search_url, timeout=10)
+                if r.status_code == 200:
+                    pass  # Pixabay music API is limited; fallback to generated tone
+    except Exception:
+        pass
+    
+    # Fallback: generate a dark ambient pad using FFmpeg
+    try:
+        _run([
+            "ffmpeg", "-y",
+            "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "120",
+            "-af", (
+                "sine=f=40:d=120,"  # 40Hz bass drone
+                "aecho=0.5:0.6:120:0.15,"  # reverb
+                "volume=0.15"  # quiet background
+            ),
+            "-q:a", "5",
+            str(music_path),
+        ], timeout=60)
+        return music_path if music_path.exists() else None
+    except Exception:
+        return None
+
+
+def _mix_voice_with_music(voice_path: Path, output_path: Path, bg_music_path: Optional[Path] = None) -> Path:
+    """Mix voice narration with background music."""
+    if not bg_music_path or not bg_music_path.exists():
+        # No music, just copy voice
+        import shutil
+        shutil.copy(voice_path, output_path)
+        return output_path
+    
+    # Mix: voice at 1.0, music at 0.3 (background)
+    result = _run([
+        "ffmpeg", "-y",
+        "-i", str(voice_path),
+        "-i", str(bg_music_path),
+        "-filter_complex", (
+            "[0:a]volume=1.0[v];"
+            "[1:a]volume=0.25,aloop=loop=-1:size=2147483647[m];"
+            "[v][m]amix=inputs=2:duration=first[out]"
+        ),
+        "-map", "[out]",
+        "-c:a", "aac", "-b:a", "128k",
+        str(output_path),
+    ], timeout=120)
+    
+    if result.returncode != 0:
+        # Fallback: just use voice
+        import shutil
+        shutil.copy(voice_path, output_path)
+    
+    return output_path
+
+
 # ─── Step 3: Child horror voice ───────────────────────────────────────────────
 
 def _generate_possessed_voice(text: str, out_path: Path):
@@ -339,7 +417,13 @@ def run_horror(job_id: str, topic: str, jobs: Dict):
             raise RuntimeError("AI returned empty script.")
         upd(scenes=scenes, message=f"Script ready — {len(scenes)} scenes.", progress=15)
 
-        # ── 2. Images sequentially (Pollinations rate-limit friendly) ────
+        # ── 2a. Prepare background music ────────────────────────────────────
+        upd(message="Preparing background music…", progress=16)
+        bg_music = _get_or_cache_bg_music(job_dir)
+        if bg_music:
+            upd(message="Background music ready (dark ambient).", progress=16)
+        
+        # ── 2b. Images sequentially (Pollinations rate-limit friendly) ────
         upd(status="images", message="Generating horror images…", progress=16)
         image_paths: List[Path] = []
 
@@ -356,17 +440,21 @@ def run_horror(job_id: str, topic: str, jobs: Dict):
             if i < len(scenes) - 1:
                 time.sleep(3)  # brief pause between requests
 
-        # ── 3. Possessed voice per scene ─────────────────────────────────
-        upd(status="voice", message="Generating possessed voice…", progress=46)
+        # ── 3. Possessed voice per scene (with background music mix) ────────
+        upd(status="voice", message="Generating voice with background music…", progress=46)
         audio_paths: List[Path] = []
         for i, scene in enumerate(scenes):
-            p = job_dir / f"scene_{i}_voice.mp3"
+            voice_path = job_dir / f"scene_{i}_voice.mp3"
             upd(
-                message=f"Possessed voice: scene {i+1}/{len(scenes)}…",
+                message=f"Voice + music: scene {i+1}/{len(scenes)}…",
                 progress=46 + int(i / len(scenes) * 18),
             )
-            _generate_possessed_voice(scene["scene_text"], p)
-            audio_paths.append(p)
+            _generate_possessed_voice(scene["scene_text"], voice_path)
+            
+            # Mix voice with background music
+            mixed_path = job_dir / f"scene_{i}_mixed.mp3"
+            _mix_voice_with_music(voice_path, mixed_path, bg_music)
+            audio_paths.append(mixed_path)
 
         # ── 4. Render scene clips ─────────────────────────────────────────
         upd(status="rendering", message="Rendering scenes…", progress=65)
