@@ -1061,18 +1061,20 @@ async def editor_render(mode: str, job_id: str, request: Request):
                     idx = item.get("index")
                     clip = clip_by_idx.get(idx)
                     if clip:
+                        audio_ov = item.get("audio_overlay")
                         filtered.append((
                             clip, 
                             item.get("trim_start", 0), 
                             item.get("trim_end", clip.get("duration", 0)),
                             item.get("transition", "none"),
                             item.get("transition_duration", 0.5),
-                            item.get("narration", "")
+                            item.get("narration", ""),
+                            audio_ov if audio_ov else None
                         ))
                 else:
                     clip = clip_by_idx.get(item)
                     if clip:
-                        filtered.append((clip, 0, clip.get("duration", 0), "none", 0.5, ""))
+                        filtered.append((clip, 0, clip.get("duration", 0), "none", 0.5, "", None))
             
             if not filtered:
                 _editor_render_jobs[render_id].update(error="No valid clips in order", running=False)
@@ -1080,22 +1082,81 @@ async def editor_render(mode: str, job_id: str, request: Request):
 
             _editor_render_jobs[render_id]["progress"] = 15
             
-            # Prepare all clips (trim if needed)
+            # Prepare all clips (trim if needed, apply audio overlay)
             prepared_clips = []
-            for i, (clip, trim_start, trim_end, transition, trans_dur, narration) in enumerate(filtered):
-                trim_dur = max(0.01, trim_end - trim_start)
-                if trim_dur < clip.get("duration", 0) * 0.99:
-                    tmp = job_dir / f"_trim_{clip['index']}.mp4"
-                    r = subprocess.run(
-                        ["ffmpeg", "-y", "-i", str(job_dir / clip["filename"]),
-                         "-ss", str(trim_start), "-to", str(trim_end), "-c:v", "libx264", "-preset", "fast",
-                         "-c:a", "aac", str(tmp)],
-                        capture_output=True, text=True, timeout=300,
-                    )
-                    if r.returncode == 0:
-                        prepared_clips.append((str(tmp), transition, trans_dur, narration))
+            for i, item in enumerate(filtered):
+                if len(item) == 7:
+                    clip, trim_start, trim_end, transition, trans_dur, narration, audio_ov = item
                 else:
-                    prepared_clips.append((str(job_dir / clip["filename"]), transition, trans_dur, narration))
+                    clip, trim_start, trim_end, transition, trans_dur, narration = item
+                    audio_ov = None
+                
+                trim_dur = max(0.01, trim_end - trim_start)
+                clip_path = str(job_dir / clip["filename"])
+                
+                # If audio overlay, apply it during trim/encode
+                if audio_ov and isinstance(audio_ov, dict):
+                    tmp = job_dir / f"_trimmed_{clip['index']}.mp4"
+                    audio_file = job_dir / audio_ov.get("filename", "")
+                    if audio_file.exists():
+                        start_time = audio_ov.get("start_time", 0)
+                        volume = audio_ov.get("volume", 1.0)
+                        # FFmpeg command: trim video, overlay audio at specific time with volume
+                        cmd = [
+                            "ffmpeg", "-y",
+                            "-i", clip_path,
+                            "-i", str(audio_file),
+                            "-ss", str(trim_start), "-to", str(trim_end),
+                            "-filter_complex", 
+                            f"[0:v]trim=start={trim_start}:end={trim_end}[v];[1:a]volume={volume}[ao];[0:a][ao]amix=inputs=2:duration=first[a]",
+                            "-map", "[v]", "-map", "[a]",
+                            "-c:v", "libx264", "-preset", "fast",
+                            "-c:a", "aac",
+                            str(tmp)
+                        ]
+                        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                        if r.returncode == 0:
+                            prepared_clips.append((str(tmp), transition, trans_dur, narration))
+                        else:
+                            # Fallback to plain trim if audio mix fails
+                            if trim_dur < clip.get("duration", 0) * 0.99:
+                                tmp2 = job_dir / f"_trim_{clip['index']}.mp4"
+                                subprocess.run(
+                                    ["ffmpeg", "-y", "-i", clip_path,
+                                     "-ss", str(trim_start), "-to", str(trim_end), "-c:v", "libx264", "-preset", "fast",
+                                     "-c:a", "aac", str(tmp2)],
+                                    capture_output=True, text=True, timeout=300,
+                                )
+                                prepared_clips.append((str(tmp2), transition, trans_dur, narration))
+                            else:
+                                prepared_clips.append((clip_path, transition, trans_dur, narration))
+                    else:
+                        # Audio file not found, skip overlay
+                        if trim_dur < clip.get("duration", 0) * 0.99:
+                            tmp = job_dir / f"_trim_{clip['index']}.mp4"
+                            subprocess.run(
+                                ["ffmpeg", "-y", "-i", clip_path,
+                                 "-ss", str(trim_start), "-to", str(trim_end), "-c:v", "libx264", "-preset", "fast",
+                                 "-c:a", "aac", str(tmp)],
+                                capture_output=True, text=True, timeout=300,
+                            )
+                            prepared_clips.append((str(tmp), transition, trans_dur, narration))
+                        else:
+                            prepared_clips.append((clip_path, transition, trans_dur, narration))
+                else:
+                    # No audio overlay, just trim if needed
+                    if trim_dur < clip.get("duration", 0) * 0.99:
+                        tmp = job_dir / f"_trim_{clip['index']}.mp4"
+                        r = subprocess.run(
+                            ["ffmpeg", "-y", "-i", clip_path,
+                             "-ss", str(trim_start), "-to", str(trim_end), "-c:v", "libx264", "-preset", "fast",
+                             "-c:a", "aac", str(tmp)],
+                            capture_output=True, text=True, timeout=300,
+                        )
+                        if r.returncode == 0:
+                            prepared_clips.append((str(tmp), transition, trans_dur, narration))
+                    else:
+                        prepared_clips.append((clip_path, transition, trans_dur, narration))
             
             _editor_render_jobs[render_id]["progress"] = 40
 
@@ -1184,6 +1245,25 @@ async def editor_replace_clip(
     if thumb.exists():
         thumb.unlink()
     return JSONResponse({"ok": True})
+
+
+@app.post("/api/editor/{mode}/{job_id}/upload-audio")
+async def editor_upload_audio(mode: str, job_id: str, file: UploadFile = File(...)):
+    """Upload an audio file (voice/SFX) to be overlaid on a clip."""
+    if mode not in _EDITOR_MODE_DIRS:
+        return JSONResponse({"error": "Unknown mode"}, status_code=400)
+    base: Path = _EDITOR_MODE_DIRS[mode]()
+    job_dir = base / job_id
+    if not job_dir.exists():
+        return JSONResponse({"error": "Job not found"}, status_code=404)
+
+    # Save audio with unique name
+    filename = f"audio_overlay_{int(time.time())}_{file.filename or 'audio.mp3'}"
+    target = job_dir / filename
+    content = await file.read()
+    target.write_bytes(content)
+    
+    return JSONResponse({"ok": True, "filename": filename})
 
 
 @app.post("/api/editor/{mode}/{job_id}/add-clip")

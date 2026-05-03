@@ -15,6 +15,7 @@ type EditorClip = {
   transition?: string;
   transitionDuration?: number;
   narration?: string;
+  audioOverlay?: { filename: string; startTime: number; volume: number };
 };
 
 type RenderStatus = {
@@ -61,10 +62,12 @@ export default function VideoEditor({
   const [finalUrl, setFinalUrl]             = useState<string | null>(null);
   const [replacing, setReplacing]           = useState(false);
   const [addingScene, setAddingScene]       = useState(false);
+  const [addingAudio, setAddingAudio]       = useState(false);
   const [replaceIdx, setReplaceIdx]         = useState<number | null>(null);
   const pollRef        = useRef<ReturnType<typeof setInterval> | null>(null);
   const replaceRef     = useRef<HTMLInputElement | null>(null);
   const addSceneRef    = useRef<HTMLInputElement | null>(null);
+  const audioRef       = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     fetchClips();
@@ -152,6 +155,11 @@ export default function VideoEditor({
             transition: c.transition ?? "none",
             transition_duration: c.transitionDuration ?? 0.5,
             narration: c.narration ?? "",
+            audio_overlay: c.audioOverlay ? {
+              filename: c.audioOverlay.filename,
+              start_time: c.audioOverlay.startTime,
+              volume: c.audioOverlay.volume,
+            } : null,
           })),
         }),
       });
@@ -195,6 +203,24 @@ export default function VideoEditor({
       await fetchClips();
       setSelectedIdx(clips.length);
     } finally { setAddingScene(false); e.target.value = ""; }
+  };
+
+  const handleAddAudio = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || selectedIdx === undefined) return;
+    setAddingAudio(true);
+    const fd = new FormData(); fd.append("file", file);
+    try {
+      const r = await fetch(`${API}/api/editor/${mode}/${jobId}/upload-audio`, { method: "POST", body: fd });
+      const d = await r.json();
+      if (d.filename) {
+        updateClip("audioOverlay", { filename: d.filename, startTime: 0, volume: 1 });
+      }
+    } finally { setAddingAudio(false); e.target.value = ""; }
+  };
+
+  const removeAudio = () => {
+    updateClip("audioOverlay", undefined);
   };
 
   const selectedClip = clips[selectedIdx];
@@ -484,6 +510,63 @@ export default function VideoEditor({
                   <p style={{ margin: "4px 0 0", fontSize: 9, color: D.textDim }}>Edit narration — will be re-synthesized</p>
                 </div>
 
+                {/* Audio Overlay (Voice/SFX) */}
+                <div>
+                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase", letterSpacing: "0.07em" }}>🔊 Audio Overlay</p>
+                  {selectedClip.audioOverlay ? (
+                    <div style={{ background: D.accentDim, border: `1px solid ${D.accentGlow}`, borderRadius: 7, padding: 10, marginBottom: 8 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                        <span style={{ fontSize: 11, color: D.accent, fontWeight: 600 }}>✓ Audio Added</span>
+                        <button
+                          onClick={removeAudio}
+                          style={{
+                            fontSize: 10, color: D.accent, background: "none", border: "none", cursor: "pointer",
+                            textDecoration: "underline"
+                          }}
+                        >Remove</button>
+                      </div>
+                      
+                      <div style={{ marginBottom: 10 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                          <label style={{ fontSize: 10, color: D.textMuted }}>Start Time</label>
+                          <span style={{ fontSize: 10, color: D.accent, fontWeight: 600 }}>{(selectedClip.audioOverlay.startTime).toFixed(2)}s</span>
+                        </div>
+                        <input
+                          type="range" min="0" max={selectedClip.duration} step="0.1"
+                          value={selectedClip.audioOverlay.startTime}
+                          onChange={e => updateClip("audioOverlay", { ...selectedClip.audioOverlay, startTime: parseFloat(e.target.value) })}
+                          style={{ width: "100%", accentColor: D.accent }}
+                        />
+                      </div>
+
+                      <div style={{ marginBottom: 8 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                          <label style={{ fontSize: 10, color: D.textMuted }}>Volume</label>
+                          <span style={{ fontSize: 10, color: D.accent, fontWeight: 600 }}>{Math.round(selectedClip.audioOverlay.volume * 100)}%</span>
+                        </div>
+                        <input
+                          type="range" min="0" max="1" step="0.05"
+                          value={selectedClip.audioOverlay.volume}
+                          onChange={e => updateClip("audioOverlay", { ...selectedClip.audioOverlay, volume: parseFloat(e.target.value) })}
+                          style={{ width: "100%", accentColor: D.accent }}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => audioRef.current?.click()}
+                      disabled={addingAudio}
+                      style={{
+                        width: "100%", padding: "9px 12px", borderRadius: 7, border: `1px dashed ${D.accent}`,
+                        background: D.accentDim, color: D.accent, fontSize: 12, fontWeight: 600,
+                        cursor: addingAudio ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                      }}
+                    >
+                      {addingAudio ? <SpinnerInline /> : <>📎 Upload Voice/SFX</>}
+                    </button>
+                  )}
+                </div>
+
                 {/* Actions */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <button
@@ -664,6 +747,7 @@ export default function VideoEditor({
       {/* Hidden file inputs */}
       <input ref={replaceRef} type="file" accept="video/*,.mp4" style={{ display: "none" }} onChange={handleReplaceFile} />
       <input ref={addSceneRef} type="file" accept="video/*,.mp4" style={{ display: "none" }} onChange={handleAddScene} />
+      <input ref={audioRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.aac" style={{ display: "none" }} onChange={handleAddAudio} />
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
