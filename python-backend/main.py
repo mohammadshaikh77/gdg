@@ -4,8 +4,10 @@ import threading
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 
+import asyncio
+import httpx
 import aiofiles
-from fastapi import FastAPI, UploadFile, File, Form, Request
+from fastapi import FastAPI, UploadFile, File, Form, Request, Query
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -473,6 +475,104 @@ async def custom_status(job_id: str):
     if not job:
         return JSONResponse({"error": "Job not found"}, status_code=404)
     return JSONResponse(job)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# FOOTAGE FINDER ROUTES
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.get("/api/footage-finder/search")
+async def footage_finder_search(
+    query: str = Query(...),
+    exclude_ids: str = Query(""),
+    page: int = Query(1),
+):
+    pexels_key  = os.getenv("PEXELS_API_KEY",  "")
+    pixabay_key = os.getenv("PIXABAY_API_KEY", "")
+    exclude = set(x for x in exclude_ids.split(",") if x)
+
+    pexels_results: list  = []
+    pixabay_results: list = []
+
+    async with httpx.AsyncClient(timeout=15) as client:
+        tasks = []
+        if pexels_key:
+            tasks.append(("pexels", client.get(
+                "https://api.pexels.com/videos/search",
+                params={"query": query, "per_page": 15, "page": page, "orientation": "landscape"},
+                headers={"Authorization": pexels_key},
+            )))
+        if pixabay_key:
+            tasks.append(("pixabay", client.get(
+                "https://pixabay.com/api/videos/",
+                params={"key": pixabay_key, "q": query, "per_page": 15, "page": page,
+                        "video_type": "film", "safesearch": "true"},
+            )))
+
+        responses = await asyncio.gather(*[t[1] for t in tasks], return_exceptions=True)
+
+        for (source, _), resp in zip(tasks, responses):
+            if isinstance(resp, Exception) or resp.status_code != 200:
+                continue
+            data = resp.json()
+
+            if source == "pexels":
+                for v in data.get("videos", []):
+                    vid_id = f"pexels_{v['id']}"
+                    if vid_id in exclude:
+                        continue
+                    files = sorted(
+                        v.get("video_files", []),
+                        key=lambda f: f.get("width", 0) * f.get("height", 0),
+                        reverse=True,
+                    )
+                    hd = [f for f in files if f.get("width", 0) >= 1280] or files
+                    url = hd[0]["link"] if hd else None
+                    if not url:
+                        continue
+                    pexels_results.append({
+                        "id": vid_id,
+                        "source": "Pexels",
+                        "url": url,
+                        "thumbnail": v.get("image"),
+                        "duration": v.get("duration", 0),
+                        "author": v.get("user", {}).get("name", ""),
+                        "page_url": v.get("url", ""),
+                        "tags": "",
+                    })
+
+            elif source == "pixabay":
+                for h in data.get("hits", []):
+                    vid_id = f"pixabay_{h['id']}"
+                    if vid_id in exclude:
+                        continue
+                    videos = h.get("videos", {})
+                    clip = videos.get("large") or videos.get("medium") or videos.get("small") or {}
+                    url = clip.get("url")
+                    if not url:
+                        continue
+                    pic = h.get("picture_id", "")
+                    thumb = f"https://i.vimeocdn.com/video/{pic}_640x360.jpg" if pic else None
+                    pixabay_results.append({
+                        "id": vid_id,
+                        "source": "Pixabay",
+                        "url": url,
+                        "thumbnail": thumb,
+                        "duration": h.get("duration", 0),
+                        "author": h.get("user", ""),
+                        "page_url": h.get("pageURL", ""),
+                        "tags": h.get("tags", ""),
+                    })
+
+    # Interleave Pexels and Pixabay for variety
+    results: list = []
+    for a, b in zip(pexels_results, pixabay_results):
+        results.append(a)
+        results.append(b)
+    results += pexels_results[len(pixabay_results):]
+    results += pixabay_results[len(pexels_results):]
+
+    return JSONResponse({"results": results, "query": query, "total": len(results)})
 
 
 # ══════════════════════════════════════════════════════════════════════════════
