@@ -10,6 +10,8 @@ type EditorClip = {
   duration: number;
   size: number;
   label: string;
+  trimStart?: number;
+  trimEnd?: number;
 };
 
 type RenderStatus = {
@@ -39,6 +41,8 @@ export default function VideoEditor({
   const [finalUrl, setFinalUrl] = useState<string | null>(null);
   const [replaceIdx, setReplaceIdx] = useState<number | null>(null);
   const [replacing, setReplacing] = useState(false);
+  const [trimStart, setTrimStart] = useState(0);
+  const [trimEnd, setTrimEnd] = useState(0);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -117,7 +121,11 @@ export default function VideoEditor({
     setRenderStatus({ running: true, progress: 0, url: null, error: null });
 
     try {
-      const clipOrder = clips.map((c) => c.index);
+      const clipOrder = clips.map((c) => ({
+        index: c.index,
+        trim_start: c.trimStart || 0,
+        trim_end: c.trimEnd || c.duration,
+      }));
       await fetch(`${API}/api/editor/${mode}/${jobId}/render`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -458,10 +466,11 @@ export default function VideoEditor({
           )}
         </div>
 
-        {/* ── Right: clip timeline ── */}
+        {/* ── Right: clip timeline + trim panel ── */}
         <div
           style={{
-            width: 290,
+            width: "100%",
+            maxWidth: 350,
             flexShrink: 0,
             borderLeft: "1px solid rgba(255,255,255,0.07)",
             display: "flex",
@@ -645,7 +654,9 @@ export default function VideoEditor({
                           marginTop: 1,
                         }}
                       >
-                        {clip.duration}s
+                        {clip.trimStart !== undefined && clip.trimEnd !== undefined
+                          ? (clip.trimEnd - clip.trimStart).toFixed(1)
+                          : clip.duration.toFixed(1)}s
                       </p>
                     )}
                   </div>
@@ -775,6 +786,95 @@ export default function VideoEditor({
             )}
           </div>
 
+          {/* Trim panel for selected clip */}
+          {selectedClip && (
+            <div
+              style={{
+                padding: "12px",
+                borderTop: "1px solid rgba(255,255,255,0.06)",
+                background: "rgba(255,255,255,0.02)",
+              }}
+            >
+              <p
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: "#9ca3af",
+                  textTransform: "uppercase",
+                  margin: "0 0 8px",
+                  letterSpacing: "0.06em",
+                }}
+              >
+                Trim Clip
+              </p>
+              <div style={{ display: "flex", gap: 6, marginBottom: 8, fontSize: 11, color: "#9ca3af" }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: "block", fontSize: 10, color: "#6b7280", marginBottom: 2 }}>Start</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max={selectedClip.duration}
+                    step="0.1"
+                    value={selectedClip.trimStart ?? 0}
+                    onChange={(e) => {
+                      const val = Math.max(0, Math.min(parseFloat(e.target.value) || 0, selectedClip.duration));
+                      setClips((prev) =>
+                        prev.map((c, i) =>
+                          i === selectedIdx
+                            ? { ...c, trimStart: val, trimEnd: Math.max(val, c.trimEnd ?? c.duration) }
+                            : c
+                        )
+                      );
+                      setFinalUrl(null);
+                    }}
+                    style={{
+                      width: "100%",
+                      background: "rgba(0,0,0,0.5)",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                      borderRadius: 6,
+                      color: "#d1d5db",
+                      padding: "5px 6px",
+                      fontSize: 11,
+                    }}
+                  />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: "block", fontSize: 10, color: "#6b7280", marginBottom: 2 }}>End</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max={selectedClip.duration}
+                    step="0.1"
+                    value={selectedClip.trimEnd ?? selectedClip.duration}
+                    onChange={(e) => {
+                      const val = Math.max(0, Math.min(parseFloat(e.target.value) || selectedClip.duration, selectedClip.duration));
+                      setClips((prev) =>
+                        prev.map((c, i) =>
+                          i === selectedIdx
+                            ? { ...c, trimEnd: val, trimStart: Math.min(c.trimStart ?? 0, val) }
+                            : c
+                        )
+                      );
+                      setFinalUrl(null);
+                    }}
+                    style={{
+                      width: "100%",
+                      background: "rgba(0,0,0,0.5)",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                      borderRadius: 6,
+                      color: "#d1d5db",
+                      padding: "5px 6px",
+                      fontSize: 11,
+                    }}
+                  />
+                </div>
+              </div>
+              <div style={{ fontSize: 9, color: "#4b5563", textAlign: "center" }}>
+                {((selectedClip.trimEnd ?? selectedClip.duration) - (selectedClip.trimStart ?? 0)).toFixed(1)}s
+              </div>
+            </div>
+          )}
+
           {/* Bottom: render button */}
           <div
             style={{
@@ -792,7 +892,7 @@ export default function VideoEditor({
               }}
             >
               {clips.length} clip{clips.length !== 1 ? "s" : ""} ·{" "}
-              {clips.reduce((acc, c) => acc + c.duration, 0).toFixed(1)}s total
+              {clips.reduce((acc, c) => acc + ((c.trimEnd ?? c.duration) - (c.trimStart ?? 0)), 0).toFixed(1)}s total
             </div>
             <button
               onClick={handleRerender}

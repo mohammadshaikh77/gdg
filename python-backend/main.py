@@ -1038,7 +1038,7 @@ async def editor_clips(mode: str, job_id: str):
 @app.post("/api/editor/{mode}/{job_id}/render")
 async def editor_render(mode: str, job_id: str, request: Request):
     body = await request.json()
-    clip_order: List[int] = body.get("clip_order", [])
+    clip_order = body.get("clip_order", [])
     if not clip_order:
         return JSONResponse({"error": "No clips specified"}, status_code=400)
     if mode not in _EDITOR_MODE_DIRS:
@@ -1054,22 +1054,48 @@ async def editor_render(mode: str, job_id: str, request: Request):
             prefix = _EDITOR_URL_PREFIX[mode]
             all_clips = _editor_find_clips(mode, job_id)
             clip_by_idx = {c["index"]: c for c in all_clips}
-            selected = [clip_by_idx[idx] for idx in clip_order if idx in clip_by_idx]
-            if not selected:
+            
+            filtered = []
+            for item in clip_order:
+                if isinstance(item, dict):
+                    idx = item.get("index")
+                    clip = clip_by_idx.get(idx)
+                    if clip:
+                        filtered.append((clip, item.get("trim_start", 0), item.get("trim_end", clip.get("duration", 0))))
+                else:
+                    clip = clip_by_idx.get(item)
+                    if clip:
+                        filtered.append((clip, 0, clip.get("duration", 0)))
+            
+            if not filtered:
                 _editor_render_jobs[render_id].update(error="No valid clips in order", running=False)
                 return
 
-            _editor_render_jobs[render_id]["progress"] = 20
+            _editor_render_jobs[render_id]["progress"] = 15
             concat_txt = job_dir / "_editor_concat.txt"
-            concat_txt.write_text(
-                "\n".join(f"file '{job_dir / c['filename']}'" for c in selected)
-            )
-            _editor_render_jobs[render_id]["progress"] = 40
+            lines = []
+            for clip, trim_start, trim_end in filtered:
+                trim_dur = max(0.01, trim_end - trim_start)
+                if trim_dur < clip.get("duration", 0) * 0.99:
+                    tmp = job_dir / f"_trim_{clip['index']}.mp4"
+                    r = subprocess.run(
+                        ["ffmpeg", "-y", "-i", str(job_dir / clip["filename"]),
+                         "-ss", str(trim_start), "-to", str(trim_end), "-c:v", "libx264", "-preset", "fast",
+                         "-c:a", "aac", str(tmp)],
+                        capture_output=True, text=True, timeout=300,
+                    )
+                    if r.returncode == 0:
+                        lines.append(f"file '{tmp}'")
+                else:
+                    lines.append(f"file '{job_dir / clip['filename']}'")
+            
+            concat_txt.write_text("\n".join(lines))
+            _editor_render_jobs[render_id]["progress"] = 50
 
             out = job_dir / "edited_final.mp4"
             result = subprocess.run(
                 ["ffmpeg", "-y", "-f", "concat", "-safe", "0",
-                 "-i", str(concat_txt), "-c", "copy", str(out)],
+                 "-i", str(concat_txt), "-c:v", "copy", "-c:a", "aac", str(out)],
                 capture_output=True, text=True, timeout=600,
             )
             _editor_render_jobs[render_id]["progress"] = 95
@@ -1082,6 +1108,10 @@ async def editor_render(mode: str, job_id: str, request: Request):
                 progress=100, running=False,
                 url=f"/{prefix}/{job_id}/edited_final.mp4",
             )
+            for clip, _, _ in filtered:
+                tmp = job_dir / f"_trim_{clip['index']}.mp4"
+                if tmp.exists():
+                    tmp.unlink()
         except Exception as exc:
             _editor_render_jobs[render_id].update(error=str(exc)[:300], running=False)
 

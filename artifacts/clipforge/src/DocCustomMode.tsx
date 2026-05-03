@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import VideoEditor from "./VideoEditor";
 
 const API = "/proc";
 const grad = "linear-gradient(135deg, #06b6d4, #0ea5e9)";
@@ -139,6 +140,7 @@ export default function DocCustomMode() {
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState<string | null>(null);
   const [dragging, setDragging]     = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -850,11 +852,18 @@ export default function DocCustomMode() {
             >
               ⬇️ Download Documentary MP4
             </a>
+            <button onClick={() => setShowEditor(true)} style={{ flex: 1, minWidth: 160, padding: "16px", borderRadius: 14, border: "1px solid rgba(6,182,212,0.4)", background: "rgba(6,182,212,0.12)", color: "#67e8f9", fontWeight: 600, fontSize: 15, cursor: "pointer" }}>
+              ✂️ Edit Segments
+            </button>
             <button onClick={reset} style={{ flex: 1, minWidth: 160, padding: "16px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#9ca3af", fontWeight: 600, fontSize: 15, cursor: "pointer" }}>
               + New Documentary
             </button>
           </div>
         </div>
+      )}
+
+      {showEditor && jobId && (
+        <VideoEditor mode="docstudio" jobId={jobId} onClose={() => setShowEditor(false)} />
       )}
     </>
   );

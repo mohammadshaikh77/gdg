@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from "react";
+import VideoEditor from "./VideoEditor";
 
 const API = "/proc";
 const grad = "linear-gradient(135deg, #a855f7, #ec4899)";
@@ -28,6 +29,7 @@ export default function CustomMode() {
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -338,6 +340,12 @@ export default function CustomMode() {
             >
               ⬇️ Download MP4
             </a>
+            <button onClick={() => setShowEditor(true)} style={{
+              flex: 1, minWidth: 160, padding: "16px", borderRadius: 14, border: "1px solid rgba(168,85,247,0.4)",
+              background: "rgba(168,85,247,0.12)", color: "#d8b4fe", fontWeight: 600, fontSize: 15, cursor: "pointer",
+            }}>
+              ✂️ Edit Clips
+            </button>
             <button onClick={reset} style={{
               flex: 1, minWidth: 160, padding: "16px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)",
               background: "transparent", color: "#9ca3af", fontWeight: 600, fontSize: 15, cursor: "pointer",
@@ -346,6 +354,10 @@ export default function CustomMode() {
             </button>
           </div>
         </div>
+      )}
+
+      {showEditor && jobId && (
+        <VideoEditor mode="custom" jobId={jobId} onClose={() => setShowEditor(false)} />
       )}
     </>
   );
