@@ -11,7 +11,7 @@ const card: React.CSSProperties = {
 
 type FootageResult = {
   id: string;
-  source: "Pexels" | "Pixabay" | "Wikimedia Commons";
+  source: "Pexels" | "Pixabay" | "Wikimedia Commons" | "Vimeo";
   url: string;
   thumbnail: string | null;
   duration: number;
@@ -24,25 +24,29 @@ const SOURCE_COLORS: Record<string, string> = {
   "Pexels":            "rgba(5,200,122,0.15)",
   "Pixabay":           "rgba(34,131,255,0.15)",
   "Wikimedia Commons": "rgba(168,85,247,0.15)",
+  "Vimeo":             "rgba(0,172,239,0.15)",
 };
 const SOURCE_BORDERS: Record<string, string> = {
   "Pexels":            "rgba(5,200,122,0.4)",
   "Pixabay":           "rgba(34,131,255,0.4)",
   "Wikimedia Commons": "rgba(168,85,247,0.45)",
+  "Vimeo":             "rgba(0,172,239,0.5)",
 };
 const SOURCE_EMOJI: Record<string, string> = {
   "Pexels":            "🟢",
   "Pixabay":           "🔵",
   "Wikimedia Commons": "🟣",
+  "Vimeo":             "🎬",
 };
 
-type SourceKey = "all" | "pexels" | "pixabay" | "wikimedia";
+type SourceKey = "all" | "pexels" | "pixabay" | "wikimedia" | "vimeo";
 
 const SOURCE_OPTIONS: { key: SourceKey; label: string; emoji: string; color: string; border: string; glow: string }[] = [
   { key: "all",      label: "All Sources",       emoji: "✨", color: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.45)", glow: "rgba(245,158,11,0.3)" },
   { key: "pexels",   label: "Pexels",            emoji: "🟢", color: "rgba(5,200,122,0.15)",  border: "rgba(5,200,122,0.5)",   glow: "rgba(5,200,122,0.3)"  },
   { key: "pixabay",  label: "Pixabay",           emoji: "🔵", color: "rgba(34,131,255,0.15)", border: "rgba(34,131,255,0.5)",  glow: "rgba(34,131,255,0.3)" },
   { key: "wikimedia",label: "Wikimedia Commons", emoji: "🟣", color: "rgba(168,85,247,0.15)", border: "rgba(168,85,247,0.5)",  glow: "rgba(168,85,247,0.3)" },
+  { key: "vimeo",    label: "Vimeo",             emoji: "🎬", color: "rgba(0,172,239,0.15)",  border: "rgba(0,172,239,0.5)",   glow: "rgba(0,172,239,0.3)"  },
 ];
 
 export default function FootageFinder() {

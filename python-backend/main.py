@@ -491,19 +491,22 @@ async def footage_finder_search(
     query: str = Query(...),
     exclude_ids: str = Query(""),
     page: int = Query(1),
-    source: str = Query("all"),   # "all" | "pexels" | "pixabay" | "wikimedia"
+    source: str = Query("all"),   # "all" | "pexels" | "pixabay" | "wikimedia" | "vimeo"
 ):
     pexels_key  = os.getenv("PEXELS_API_KEY",  "")
     pixabay_key = os.getenv("PIXABAY_API_KEY", "")
+    vimeo_token = os.getenv("VIMEO_API_TOKEN", "")
     exclude = set(x for x in exclude_ids.split(",") if x)
 
     use_pexels    = source in ("all", "pexels")
     use_pixabay   = source in ("all", "pixabay")
     use_wikimedia = source in ("all", "wikimedia")
+    use_vimeo     = source in ("all", "vimeo")
 
     pexels_results:    list = []
     pixabay_results:   list = []
     wikimedia_results: list = []
+    vimeo_results:     list = []
 
     async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
         coros = []
@@ -541,6 +544,24 @@ async def footage_finder_search(
                 },
                 headers={
                     "User-Agent": "ClipForge/1.0 (video footage search app; contact@clipforge.app) httpx/0.27",
+                },
+            )))
+
+        # ── Vimeo (Creative Commons & free videos) ──────────────────────────
+        if use_vimeo and vimeo_token:
+            coros.append(("vimeo", client.get(
+                "https://api.vimeo.com/videos",
+                params={
+                    "query":     query,
+                    "per_page":  15,
+                    "page":      page,
+                    "sort":      "relevant",
+                    "filter":    "CC",  # Creative Commons only
+                    "fields":    "uri,name,description,duration,pictures,link",
+                },
+                headers={
+                    "Authorization": f"Bearer {vimeo_token}",
+                    "User-Agent": "ClipForge/1.0",
                 },
             )))
 
@@ -636,8 +657,61 @@ async def footage_finder_search(
                         "tags":      (desc or cats)[:120],
                     })
 
-    # Round-robin interleave all three sources for maximum variety
-    buckets = [b for b in [pexels_results, pixabay_results, wikimedia_results] if b]
+            elif source == "vimeo":
+                # Vimeo search returns basic data; we need to fetch files for each video
+                for v in data.get("data", []):
+                    vid_id_num = v['uri'].split('/')[-1]
+                    vid_id = f"vimeo_{vid_id_num}"
+                    if vid_id in exclude:
+                        continue
+                    
+                    # Fetch individual video details to get file URLs
+                    try:
+                        detail_resp = await client.get(
+                            f"https://api.vimeo.com/videos/{vid_id_num}",
+                            params={"fields": "files,pictures,name,description,user,duration,link"},
+                            headers={"Authorization": f"Bearer {vimeo_token}"},
+                            timeout=5,
+                        )
+                        if detail_resp.status_code != 200:
+                            continue
+                        details = detail_resp.json()
+                    except:
+                        continue
+                    
+                    # Get best quality video file
+                    url = None
+                    files = details.get("files", [])
+                    for f in sorted(files, key=lambda x: x.get("width", 0), reverse=True):
+                        if f.get("type") == "video/mp4":
+                            url = f.get("link")
+                            break
+                    if not url:
+                        continue
+                    
+                    # Get thumbnail
+                    thumb = None
+                    pictures = details.get("pictures", {}).get("sizes", [])
+                    if pictures:
+                        thumb = pictures[-1].get("link")
+                    
+                    dur = details.get("duration") or 0
+                    name = details.get("name", "Untitled")
+                    desc = details.get("description", "")
+                    author = details.get("user", {}).get("name", "Vimeo Creator")
+                    page_url = details.get("link", "")
+                    
+                    vimeo_results.append({
+                        "id": vid_id, "source": "Vimeo", "url": url,
+                        "thumbnail": thumb,
+                        "duration":  dur,
+                        "author":    author,
+                        "page_url":  page_url,
+                        "tags":      desc[:120] if desc else name[:120],
+                    })
+
+    # Round-robin interleave all sources for maximum variety
+    buckets = [b for b in [pexels_results, pixabay_results, wikimedia_results, vimeo_results] if b]
     results: list = []
     max_len = max((len(b) for b in buckets), default=0)
     for i in range(max_len):
