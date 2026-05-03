@@ -457,9 +457,11 @@ async def custom_status(job_id: str):
 
 @app.post("/api/doc-custom/generate")
 async def doc_custom_generate(
-    script:          str = Form(...),
-    voice:           str = Form("narrator"),
-    chapter_titles:  str = Form("[]"),   # JSON array of strings, one per segment
+    script:          str   = Form(...),
+    voice:           str   = Form("narrator"),
+    chapter_titles:  str   = Form("[]"),
+    music_style:     str   = Form("none"),
+    music_volume:    float = Form(0.28),
     files: List[UploadFile] = File(...),
 ):
     if not files:
@@ -492,7 +494,8 @@ async def doc_custom_generate(
 
     t = threading.Thread(
         target=run_doc_custom,
-        args=(job_id, media_paths, script.strip(), voice, doc_custom_jobs, titles_list),
+        args=(job_id, media_paths, script.strip(), voice, doc_custom_jobs,
+              titles_list, music_style, float(music_volume)),
         daemon=True,
     )
     t.start()

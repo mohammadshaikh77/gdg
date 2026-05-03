@@ -38,8 +38,19 @@ const STATUS_STEPS = [
   { key: "voice",     label: "Generating voiceover",         pct: 5  },
   { key: "media",     label: "Processing segments",          pct: 20 },
   { key: "merging",   label: "Cinematic transitions",        pct: 60 },
-  { key: "audio",     label: "Color grade + audio mix",      pct: 75 },
+  { key: "music",     label: "Synthesising background music",pct: 74 },
+  { key: "audio",     label: "Color grade + audio mix",      pct: 72 },
   { key: "subtitles", label: "Burning subtitles",            pct: 88 },
+];
+
+const MUSIC_STYLES = [
+  { value: "none",        emoji: "🔇", label: "No Music",     desc: "Narration only, no background" },
+  { value: "dramatic",    emoji: "🎻", label: "Dramatic",     desc: "Deep orchestral drone with reverb" },
+  { value: "uplifting",   emoji: "🌅", label: "Uplifting",    desc: "Bright major-key, inspiring feel" },
+  { value: "suspenseful", emoji: "😰", label: "Suspenseful",  desc: "Dissonant tones, building tension" },
+  { value: "ambient",     emoji: "🌊", label: "Ambient",      desc: "Soft peaceful pad, calm & minimal" },
+  { value: "epic",        emoji: "⚡", label: "Epic",         desc: "Powerful multi-layer orchestral" },
+  { value: "mysterious",  emoji: "🌌", label: "Mysterious",   desc: "Dark wavering, enigmatic atmosphere" },
 ];
 
 function isVideo(file: File): boolean {
@@ -53,6 +64,8 @@ export default function DocCustomMode() {
   const [voice, setVoice]           = useState("narrator");
   const [chaptersOn, setChaptersOn] = useState(false);
   const [chapterTitles, setChapterTitles] = useState<Record<string, string>>({});
+  const [musicStyle, setMusicStyle]   = useState("none");
+  const [musicVolume, setMusicVolume] = useState(0.28);
   const [jobId, setJobId]           = useState<string | null>(null);
   const [job, setJob]               = useState<JobState | null>(null);
   const [loading, setLoading]       = useState(false);
@@ -122,6 +135,8 @@ export default function DocCustomMode() {
     fd.append("script", script.trim());
     fd.append("voice", voice);
     fd.append("chapter_titles", JSON.stringify(titlesArray));
+    fd.append("music_style", musicStyle);
+    fd.append("music_volume", String(musicVolume));
     media.forEach(m => fd.append("files", m.file));
 
     try {
@@ -387,6 +402,76 @@ export default function DocCustomMode() {
 
             {chaptersOn && media.length === 0 && (
               <p style={{ fontSize: 13, color: "#6b7280", marginTop: 12 }}>Upload your footage above first, then come back to name each chapter.</p>
+            )}
+          </div>
+
+          {/* Step 5: Background Music */}
+          <div style={{ ...card, marginBottom: 32 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+              <div style={{ width: 28, height: 28, borderRadius: "50%", background: grad, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>5</div>
+              <div>
+                <h2 style={{ fontSize: 17, fontWeight: 700 }}>Background Music <span style={{ color: "#4b5563", fontWeight: 400, fontSize: 13 }}>— optional</span></h2>
+                <p style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>Synthesised cinematic music plays softly under your narration</p>
+              </div>
+            </div>
+
+            {/* Style grid */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 10, marginBottom: 20 }}>
+              {MUSIC_STYLES.map(opt => (
+                <button key={opt.value} onClick={() => setMusicStyle(opt.value)} style={{
+                  padding: "14px 12px", borderRadius: 14, cursor: "pointer",
+                  border: `1px solid ${musicStyle === opt.value ? "#06b6d4" : "rgba(255,255,255,0.07)"}`,
+                  background: musicStyle === opt.value
+                    ? "rgba(6,182,212,0.12)"
+                    : "rgba(255,255,255,0.03)",
+                  textAlign: "left", transition: "all 0.15s",
+                  boxShadow: musicStyle === opt.value ? "0 0 0 1px rgba(6,182,212,0.4)" : "none",
+                }}>
+                  <div style={{ fontSize: 24, marginBottom: 6 }}>{opt.emoji}</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: musicStyle === opt.value ? "#22d3ee" : "#e5e7eb", marginBottom: 3 }}>{opt.label}</div>
+                  <div style={{ fontSize: 11, color: "#6b7280", lineHeight: 1.4 }}>{opt.desc}</div>
+                  {musicStyle === opt.value && opt.value !== "none" && (
+                    <div style={{ marginTop: 6, fontSize: 10, color: "#06b6d4", fontWeight: 600 }}>✓ SELECTED</div>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* Volume slider — only show when a music style is chosen */}
+            {musicStyle !== "none" && (
+              <div style={{ background: "rgba(6,182,212,0.06)", border: "1px solid rgba(6,182,212,0.15)", borderRadius: 14, padding: "18px 20px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#e5e7eb" }}>Music Volume</span>
+                  <span style={{ fontSize: 13, color: "#22d3ee", fontWeight: 700 }}>{Math.round(musicVolume * 100)}%</span>
+                </div>
+                <input
+                  type="range" min={5} max={65} step={5}
+                  value={Math.round(musicVolume * 100)}
+                  onChange={e => setMusicVolume(Number(e.target.value) / 100)}
+                  style={{ width: "100%", accentColor: "#06b6d4", cursor: "pointer" }}
+                />
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
+                  <span style={{ fontSize: 11, color: "#4b5563" }}>5% (barely audible)</span>
+                  <span style={{ fontSize: 11, color: "#4b5563" }}>65% (prominent)</span>
+                </div>
+                <p style={{ fontSize: 12, color: "#6b7280", marginTop: 10, fontStyle: "italic" }}>
+                  Recommended 20–35% so narration always stays clearly audible on top.
+                </p>
+
+                {/* Visual equaliser preview bars */}
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 32, marginTop: 14 }}>
+                  {[0.4,0.7,0.5,0.9,0.6,0.8,0.45,0.75,0.55,0.85,0.5,0.65,0.4,0.7,0.6,0.8].map((h, i) => (
+                    <div key={i} style={{
+                      flex: 1, borderRadius: 2,
+                      height: `${h * musicVolume * 2.5 * 100}%`,
+                      background: `rgba(6,182,212,${0.4 + musicVolume * 0.6})`,
+                      transition: "all 0.15s",
+                      minHeight: 2,
+                    }} />
+                  ))}
+                </div>
+                <p style={{ fontSize: 10, color: "#4b5563", marginTop: 4, textAlign: "center" }}>visualised music level</p>
+              </div>
             )}
           </div>
         </>

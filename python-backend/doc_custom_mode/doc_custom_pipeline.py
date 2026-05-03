@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from gtts import gTTS
+from doc_custom_mode.music_generator import generate_music
 
 WORK_DIR = Path("/tmp/clipforge_doc_custom")
 WORK_DIR.mkdir(parents=True, exist_ok=True)
@@ -258,6 +259,8 @@ def run_doc_custom(
     voice: str,
     jobs: dict,
     chapter_titles: Optional[List[str]] = None,
+    music_style: str = "none",
+    music_volume: float = 0.28,
 ):
     def progress(pct: int, msg: str, status: str = None):
         jobs[job_id]["progress"] = pct
@@ -342,18 +345,56 @@ def run_doc_custom(
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", str(merged),
                 ], timeout=600)
 
-        progress(75, "Applying cinematic grade + voiceover…", "audio")
+        progress(72, "Applying cinematic grade + voiceover…", "audio")
 
-        # Apply color grade + add audio
+        # Optionally generate background music
+        music_path: Optional[Path] = None
+        if music_style and music_style != "none":
+            progress(74, f"Synthesising {music_style} background music…", "music")
+            music_path = work_dir / "bgmusic.aac"
+            ok = generate_music(music_style, audio_dur + 2.0, music_path, volume=music_volume)
+            if not ok:
+                music_path = None
+
+        # Apply color grade + mix narration + optional music
         graded = work_dir / "graded.mp4"
-        _run([
-            "ffmpeg", "-y",
-            "-i", str(merged), "-i", str(audio_path),
-            "-vf", _cinematic_grade(),
-            "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-shortest",
-            str(graded),
-        ], timeout=600)
+
+        if music_path and music_path.exists():
+            # Three-input mix: video, narration, background music
+            # narration at full weight; music at 0.35 relative to narration
+            _run([
+                "ffmpeg", "-y",
+                "-i", str(merged),
+                "-i", str(audio_path),
+                "-i", str(music_path),
+                "-filter_complex",
+                f"[1:a][2:a]amix=inputs=2:duration=first:weights=1 {music_volume}[aout];"
+                f"{_cinematic_grade()}[vout]",
+                "-map", "[vout]",
+                "-map", "[aout]",
+                "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "192k", "-shortest",
+                str(graded),
+            ], timeout=600)
+            # Fallback if filter_complex approach fails
+            if not graded.exists():
+                _run([
+                    "ffmpeg", "-y",
+                    "-i", str(merged), "-i", str(audio_path),
+                    "-vf", _cinematic_grade(),
+                    "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "192k", "-shortest",
+                    str(graded),
+                ], timeout=600)
+        else:
+            _run([
+                "ffmpeg", "-y",
+                "-i", str(merged), "-i", str(audio_path),
+                "-vf", _cinematic_grade(),
+                "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "192k", "-shortest",
+                str(graded),
+            ], timeout=600)
 
         progress(88, "Burning subtitles…", "subtitles")
         ass_path = _make_ass(script, audio_dur, work_dir)
