@@ -20,7 +20,7 @@ STYLES: dict = {
             "+0.05*sin(2*PI*220*t)"
             "+0.03*sin(2*PI*27.5*t)"
         ),
-        "filters": "atremolo=f=0.15:d=0.14,aecho=0.8:0.6:900:0.38,volume=0.8",
+        "filters": "apulsator=hz=0.15:amount=0.14,aecho=0.8:0.6:900:0.38,volume=0.8",
     },
     "uplifting": {
         "label": "Uplifting",
@@ -33,7 +33,7 @@ STYLES: dict = {
             "+0.11*sin(2*PI*523.25*t)"
             "+0.08*sin(2*PI*196*t)"
         ),
-        "filters": "atremolo=f=0.35:d=0.07,aecho=0.7:0.5:600:0.28,volume=0.75",
+        "filters": "apulsator=hz=0.35:amount=0.07,aecho=0.7:0.5:600:0.28,volume=0.75",
     },
     "suspenseful": {
         "label": "Suspenseful",
@@ -45,7 +45,7 @@ STYLES: dict = {
             "+0.15*sin(2*PI*164.81*t)"
             "+0.10*sin(2*PI*155.56*t)"
         ),
-        "filters": "atremolo=f=0.6:d=0.20,aecho=0.75:0.55:1200:0.42,volume=0.80",
+        "filters": "apulsator=hz=0.6:amount=0.20,aecho=0.75:0.55:1200:0.42,volume=0.80",
     },
     "ambient": {
         "label": "Ambient",
@@ -58,7 +58,7 @@ STYLES: dict = {
             "+0.09*sin(2*PI*523.25*t)"
             "+0.07*sin(2*PI*130.81*t)"
         ),
-        "filters": "atremolo=f=0.08:d=0.05,aecho=0.9:0.75:1600:0.52,volume=0.70",
+        "filters": "apulsator=hz=0.08:amount=0.05,aecho=0.9:0.75:1600:0.52,volume=0.70",
     },
     "epic": {
         "label": "Epic",
@@ -72,7 +72,7 @@ STYLES: dict = {
             "+0.08*sin(2*PI*196*t)"
             "+0.05*sin(2*PI*246.94*t)"
         ),
-        "filters": "atremolo=f=0.20:d=0.20,aecho=0.82:0.65:1000:0.48,volume=0.85",
+        "filters": "apulsator=hz=0.20:amount=0.20,aecho=0.82:0.65:1000:0.48,volume=0.85",
     },
     "mysterious": {
         "label": "Mysterious",
@@ -84,7 +84,7 @@ STYLES: dict = {
             "+0.16*sin(2*PI*103.83*t)"
             "+0.10*sin(2*PI*207.65*t)"
         ),
-        "filters": "atremolo=f=0.25:d=0.16,aecho=0.88:0.70:1400:0.52,volume=0.75",
+        "filters": "apulsator=hz=0.25:amount=0.16,aecho=0.88:0.70:1400:0.52,volume=0.75",
     },
 }
 
@@ -112,7 +112,8 @@ def generate_music(
         [
             "ffmpeg", "-y",
             "-f", "lavfi",
-            "-i", f"aevalsrc={stereo_expr}:c=FL|FR:r=44100",
+            "-i", f"aevalsrc={stereo_expr}:c=stereo",
+            "-ar", "44100",
             "-t", str(duration),
             "-c:a", "pcm_s16le",
             str(raw),
