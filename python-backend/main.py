@@ -16,6 +16,10 @@ from horror_mode.horror_pipeline import run_horror, WORK_DIR as HORROR_DIR
 from reddit_mode.reddit_pipeline import run_reddit, WORK_DIR as REDDIT_DIR
 from custom_mode.custom_pipeline import run_custom, WORK_DIR as CUSTOM_DIR
 from doc_custom_mode.doc_custom_pipeline import run_doc_custom, WORK_DIR as DOC_CUSTOM_DIR, is_video as _is_video
+from doc_custom_mode.music_generator import generate_music, STYLES as MUSIC_STYLES_MAP
+
+MUSIC_PREVIEW_DIR = Path("/tmp/clipforge_music_previews")
+MUSIC_PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="ClipForge API", root_path="/proc")
 
@@ -454,6 +458,18 @@ async def custom_status(job_id: str):
 # ══════════════════════════════════════════════════════════════════════════════
 # DOC STUDIO (CUSTOM DOCUMENTARY) ROUTES
 # ══════════════════════════════════════════════════════════════════════════════
+
+@app.get("/api/doc-custom/music-preview/{style}")
+async def doc_custom_music_preview(style: str):
+    if style not in MUSIC_STYLES_MAP:
+        return JSONResponse({"error": "Unknown music style"}, status_code=400)
+    preview_path = MUSIC_PREVIEW_DIR / f"{style}_preview.aac"
+    if not preview_path.exists():
+        ok = generate_music(style, 15.0, preview_path, volume=0.7)
+        if not ok or not preview_path.exists():
+            return JSONResponse({"error": "Failed to generate music preview"}, status_code=500)
+    return FileResponse(str(preview_path), media_type="audio/aac", headers={"Cache-Control": "public, max-age=86400"})
+
 
 @app.post("/api/doc-custom/generate")
 async def doc_custom_generate(

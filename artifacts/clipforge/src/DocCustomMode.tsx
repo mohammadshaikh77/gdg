@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 const API = "/proc";
 const grad = "linear-gradient(135deg, #06b6d4, #0ea5e9)";
@@ -65,8 +65,29 @@ export default function DocCustomMode() {
   const [voice, setVoice]           = useState("narrator");
   const [chaptersOn, setChaptersOn] = useState(false);
   const [chapterTitles, setChapterTitles] = useState<Record<string, string>>({});
-  const [musicStyle, setMusicStyle]   = useState("none");
-  const [musicVolume, setMusicVolume] = useState(0.28);
+  const [musicStyle, setMusicStyle]     = useState("none");
+  const [musicVolume, setMusicVolume]   = useState(0.28);
+  const [previewPlaying, setPreviewPlaying] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => () => { audioRef.current?.pause(); }, []);
+
+  const playPreview = useCallback((style: string) => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      if (previewPlaying === style) { setPreviewPlaying(null); return; }
+    }
+    setPreviewLoading(style);
+    const audio = new Audio(`${API}/api/doc-custom/music-preview/${style}`);
+    audioRef.current = audio;
+    audio.volume = 0.85;
+    audio.oncanplaythrough = () => { setPreviewLoading(null); setPreviewPlaying(style); };
+    audio.onended = () => setPreviewPlaying(null);
+    audio.onerror = () => { setPreviewLoading(null); setPreviewPlaying(null); };
+    audio.play().catch(() => { setPreviewLoading(null); setPreviewPlaying(null); });
+  }, [previewPlaying]);
   const [showIntro, setShowIntro]     = useState(false);
   const [introTitle, setIntroTitle]   = useState("");
   const [introSub, setIntroSub]       = useState("");
@@ -426,25 +447,78 @@ export default function DocCustomMode() {
 
             {/* Style grid */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 10, marginBottom: 20 }}>
-              {MUSIC_STYLES.map(opt => (
-                <button key={opt.value} onClick={() => setMusicStyle(opt.value)} style={{
-                  padding: "14px 12px", borderRadius: 14, cursor: "pointer",
-                  border: `1px solid ${musicStyle === opt.value ? "#06b6d4" : "rgba(255,255,255,0.07)"}`,
-                  background: musicStyle === opt.value
-                    ? "rgba(6,182,212,0.12)"
-                    : "rgba(255,255,255,0.03)",
-                  textAlign: "left", transition: "all 0.15s",
-                  boxShadow: musicStyle === opt.value ? "0 0 0 1px rgba(6,182,212,0.4)" : "none",
-                }}>
-                  <div style={{ fontSize: 24, marginBottom: 6 }}>{opt.emoji}</div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: musicStyle === opt.value ? "#22d3ee" : "#e5e7eb", marginBottom: 3 }}>{opt.label}</div>
-                  <div style={{ fontSize: 11, color: "#6b7280", lineHeight: 1.4 }}>{opt.desc}</div>
-                  {musicStyle === opt.value && opt.value !== "none" && (
-                    <div style={{ marginTop: 6, fontSize: 10, color: "#06b6d4", fontWeight: 600 }}>✓ SELECTED</div>
-                  )}
-                </button>
-              ))}
+              {MUSIC_STYLES.map(opt => {
+                const isSelected = musicStyle === opt.value;
+                const isPlaying  = previewPlaying === opt.value;
+                const isLoading  = previewLoading === opt.value;
+                const canPreview = opt.value !== "none";
+                return (
+                  <div key={opt.value} style={{
+                    padding: "14px 12px", borderRadius: 14,
+                    border: `1px solid ${isSelected ? "#06b6d4" : "rgba(255,255,255,0.07)"}`,
+                    background: isSelected ? "rgba(6,182,212,0.12)" : "rgba(255,255,255,0.03)",
+                    transition: "all 0.15s",
+                    boxShadow: isSelected ? "0 0 0 1px rgba(6,182,212,0.4)" : "none",
+                    display: "flex", flexDirection: "column",
+                  }}>
+                    {/* Clickable main area selects the style */}
+                    <button onClick={() => setMusicStyle(opt.value)} style={{ background: "none", border: "none", cursor: "pointer", textAlign: "left", padding: 0, flex: 1 }}>
+                      <div style={{ fontSize: 24, marginBottom: 6 }}>{opt.emoji}</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: isSelected ? "#22d3ee" : "#e5e7eb", marginBottom: 3 }}>{opt.label}</div>
+                      <div style={{ fontSize: 11, color: "#6b7280", lineHeight: 1.4 }}>{opt.desc}</div>
+                      {isSelected && canPreview && (
+                        <div style={{ marginTop: 6, fontSize: 10, color: "#06b6d4", fontWeight: 600 }}>✓ SELECTED</div>
+                      )}
+                    </button>
+
+                    {/* Preview button — only for music styles, not "No Music" */}
+                    {canPreview && (
+                      <button
+                        onClick={e => { e.stopPropagation(); playPreview(opt.value); }}
+                        title={isPlaying ? "Stop preview" : "Preview 15 seconds"}
+                        style={{
+                          marginTop: 10, width: "100%", padding: "6px 0", borderRadius: 8,
+                          border: `1px solid ${isPlaying ? "rgba(239,68,68,0.4)" : "rgba(6,182,212,0.25)"}`,
+                          background: isPlaying ? "rgba(239,68,68,0.1)" : "rgba(6,182,212,0.07)",
+                          color: isPlaying ? "#f87171" : "#22d3ee",
+                          fontSize: 12, fontWeight: 600, cursor: "pointer",
+                          display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
+                          transition: "all 0.15s",
+                        }}
+                      >
+                        {isLoading ? (
+                          <>
+                            <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", border: "2px solid #22d3ee", borderTopColor: "transparent", animation: "spin 0.7s linear infinite" }} />
+                            Loading…
+                          </>
+                        ) : isPlaying ? (
+                          <>■ Stop</>
+                        ) : (
+                          <>▶ Preview</>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+
+            {/* Now-playing banner */}
+            {previewPlaying && (
+              <div style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(6,182,212,0.08)", border: "1px solid rgba(6,182,212,0.2)", borderRadius: 12, padding: "10px 16px", marginBottom: 16 }}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 18 }}>
+                  {[0.5,1,0.7,0.9,0.6,0.8,0.55].map((h, i) => (
+                    <div key={i} style={{ width: 3, borderRadius: 2, background: "#06b6d4", height: `${h * 100}%`, animation: `eq${i % 3} 0.6s ease-in-out infinite alternate` }} />
+                  ))}
+                </div>
+                <span style={{ fontSize: 13, color: "#22d3ee", fontWeight: 600 }}>
+                  Now previewing: {MUSIC_STYLES.find(s => s.value === previewPlaying)?.label}
+                </span>
+                <span style={{ fontSize: 12, color: "#6b7280", marginLeft: "auto" }}>15 sec sample</span>
+                <button onClick={() => { audioRef.current?.pause(); audioRef.current = null; setPreviewPlaying(null); }}
+                  style={{ background: "none", border: "none", color: "#f87171", cursor: "pointer", fontSize: 13, fontWeight: 700 }}>■ Stop</button>
+              </div>
+            )}
 
             {/* Volume slider — only show when a music style is chosen */}
             {musicStyle !== "none" && (
