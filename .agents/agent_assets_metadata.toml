@@ -90,3 +90,9 @@ id = "mQd7dva8VXB2KCzrPdadr"
 uri = "file://subway_preview.mp4"
 type = "video"
 title = "Reddit Mode — Subway Surfers Background (46s Short)"
+
+[[outputs]]
+id = "0MXq4mTkpZUIF7hjZdFDQ"
+uri = "file://subway_game_preview.mp4"
+type = "video"
+title = "Reddit Mode — Real Subway Surfers Gameplay Background (50s Short)"
