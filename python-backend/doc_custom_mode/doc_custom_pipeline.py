@@ -1,0 +1,324 @@
+"""
+Doc Studio Pipeline — Custom Documentary Mode
+User uploads images + video clips in order, provides a script.
+Output: 1280x720 landscape MP4 with voiceover, cinematic transitions,
+        Ken Burns on images, color grade, and ASS subtitles.
+"""
+
+import asyncio
+import shutil
+import subprocess
+import traceback
+from pathlib import Path
+from typing import List, Optional, Tuple
+
+from gtts import gTTS
+
+WORK_DIR = Path("/tmp/clipforge_doc_custom")
+WORK_DIR.mkdir(parents=True, exist_ok=True)
+
+FPS = 30
+OUT_W, OUT_H = 1280, 720
+TRANSITION = 0.6  # xfade duration in seconds
+
+VIDEO_EXTS = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v", ".wmv"}
+
+XFADE_TRANSITIONS = [
+    "fade", "slideleft", "slideright", "circleopen",
+    "dissolve", "wipeleft", "wiperight", "slideup",
+]
+
+# Ken Burns styles for landscape (1280x720)
+# Input is upscaled ~15% → 1472x828 so zoompan never hits black borders
+ZOOM_STYLES = [
+    ("min(zoom+0.0005,1.12)", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"),
+    ("if(eq(on,1),1.12,max(1,zoom-0.0005))", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"),
+    ("min(zoom+0.0005,1.12)", "iw*0.3-(iw/zoom/2)", "ih/2-(ih/zoom/2)"),
+    ("min(zoom+0.0005,1.12)", "iw*0.7-(iw/zoom/2)", "ih/2-(ih/zoom/2)"),
+]
+
+
+def _run(cmd: list, timeout: int = 300) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+
+
+def _get_duration(path: Path) -> float:
+    import json as _j
+    r = _run(["ffprobe", "-v", "quiet", "-print_format", "json",
+               "-show_streams", str(path)])
+    try:
+        data = _j.loads(r.stdout)
+        for s in data.get("streams", []):
+            if s.get("duration"):
+                return float(s["duration"])
+    except Exception:
+        pass
+    return 10.0
+
+
+def is_video(path: Path) -> bool:
+    return path.suffix.lower() in VIDEO_EXTS
+
+
+def _generate_voice(script: str, work_dir: Path, voice: str) -> Path:
+    raw_mp3 = work_dir / "voice.raw.mp3"
+    final_mp3 = work_dir / "voice.mp3"
+
+    voice_map = {
+        "deep_male": ("en-US-ChristopherNeural", "+5%", "-8Hz"),
+        "female":    ("en-US-JennyNeural",       "+5%", "+0Hz"),
+        "british":   ("en-GB-RyanNeural",         "+5%", "-4Hz"),
+        "narrator":  ("en-US-GuyNeural",          "+0%", "-4Hz"),
+    }
+    voice_name, rate, pitch = voice_map.get(voice, voice_map["narrator"])
+
+    async def _synth():
+        import edge_tts
+        c = edge_tts.Communicate(text=script, voice=voice_name, rate=rate, pitch=pitch)
+        await c.save(str(raw_mp3))
+
+    try:
+        asyncio.run(_synth())
+    except Exception:
+        gTTS(text=script, lang="en").save(str(raw_mp3))
+
+    _run(["ffmpeg", "-y", "-i", str(raw_mp3),
+          "-af", "volume=1.3", "-ar", "44100", str(final_mp3)])
+    return final_mp3
+
+
+def _make_ass(script: str, total_duration: float, work_dir: Path) -> Optional[Path]:
+    """Landscape ASS subtitles: PlayResX=1280, wider safe zone."""
+    words = script.split()
+    if not words:
+        return None
+
+    chunk_size = 10  # more words per chunk for landscape widescreen
+    chunks = [" ".join(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
+    chunk_dur = total_duration / len(chunks)
+
+    def fmt(s: float) -> str:
+        h = int(s // 3600)
+        m = int((s % 3600) // 60)
+        ss = s % 60
+        return f"{h}:{m:02d}:{ss:05.2f}"
+
+    header = (
+        "[Script Info]\n"
+        "ScriptType: v4.00+\n"
+        "PlayResX: 1280\n"
+        "PlayResY: 720\n"
+        "WrapStyle: 1\n"
+        "ScaledBorderAndShadow: yes\n"
+        "\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+        "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+        "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        # FontSize=44, MarginL/R=100 → 1080px usable width out of 1280px
+        "Style: Default,Arial,44,&H00FFFFFF,&H000000FF,&H00000000,"
+        "&H90000000,1,0,0,0,100,100,0,0,1,2,1,2,100,100,55,1\n"
+        "\n"
+        "[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    )
+
+    dialogues = []
+    for i, chunk in enumerate(chunks):
+        text = chunk.replace("{", "").replace("}", "")
+        dialogues.append(
+            f"Dialogue: 0,{fmt(i * chunk_dur)},{fmt((i + 1) * chunk_dur)},"
+            f"Default,,0,0,0,,{text}"
+        )
+
+    ass_path = work_dir / "subs.ass"
+    ass_path.write_text(header + "\n".join(dialogues))
+    return ass_path
+
+
+def _build_image_clip(img: Path, out: Path, duration: float, zoom_idx: int):
+    """Ken Burns zoom on a still image → 1280x720 MP4 clip."""
+    total_frames = max(FPS, int(duration * FPS))
+    zoom_expr, x_expr, y_expr = ZOOM_STYLES[zoom_idx % len(ZOOM_STYLES)]
+
+    vf = (
+        f"scale={OUT_W + 192}:{OUT_H + 108}:force_original_aspect_ratio=increase,"
+        f"crop={OUT_W + 192}:{OUT_H + 108},"
+        f"zoompan=z='{zoom_expr}':x='{x_expr}':y='{y_expr}'"
+        f":d={total_frames}:s={OUT_W}x{OUT_H}:fps={FPS},"
+        "setsar=1"
+    )
+    r = _run([
+        "ffmpeg", "-y", "-loop", "1", "-t", str(duration),
+        "-i", str(img),
+        "-vf", vf,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
+        str(out),
+    ], timeout=180)
+    if r.returncode != 0:
+        # Fallback: plain scaled image
+        _run([
+            "ffmpeg", "-y", "-loop", "1", "-t", str(duration),
+            "-i", str(img),
+            "-vf", f"scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=decrease,"
+                   f"pad={OUT_W}:{OUT_H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
+            str(out),
+        ])
+
+
+def _build_video_clip(vid: Path, out: Path, duration: float):
+    """Transcode a video clip → 1280x720 trimmed/looped to exact duration."""
+    src_dur = _get_duration(vid)
+    loop = ["-stream_loop", "-1"] if src_dur < duration else []
+    _run([
+        "ffmpeg", "-y", *loop, "-i", str(vid),
+        "-t", str(duration),
+        "-vf", f"scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=decrease,"
+               f"pad={OUT_W}:{OUT_H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,"
+               "setsar=1",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
+        "-an",  # strip audio — we add voiceover later
+        str(out),
+    ], timeout=180)
+
+
+def _cinematic_grade(vf_base: str = "") -> str:
+    """Cinematic color grade filter string."""
+    grade = "eq=contrast=1.08:brightness=0.02:saturation=0.85,vignette=PI/6"
+    return f"{vf_base},{grade}" if vf_base else grade
+
+
+def run_doc_custom(
+    job_id: str,
+    media_paths: List[Tuple[Path, str]],   # (path, "image"|"video")
+    script: str,
+    voice: str,
+    jobs: dict,
+):
+    def progress(pct: int, msg: str, status: str = None):
+        jobs[job_id]["progress"] = pct
+        jobs[job_id]["message"] = msg
+        if status:
+            jobs[job_id]["status"] = status
+
+    try:
+        work_dir = WORK_DIR / job_id
+        work_dir.mkdir(parents=True, exist_ok=True)
+        n = len(media_paths)
+
+        progress(5, "Generating voiceover…", "voice")
+        audio_path = _generate_voice(script, work_dir, voice)
+        audio_dur = _get_duration(audio_path)
+        if audio_dur <= 0:
+            audio_dur = 60.0
+
+        # Each segment gets equal share of the narration duration
+        slot_dur = audio_dur / n
+
+        progress(20, "Processing media segments…", "media")
+        clips: List[Path] = []
+        zoom_counter = 0
+
+        for i, (mpath, mtype) in enumerate(media_paths):
+            out = work_dir / f"seg_{i:03d}.mp4"
+            # Add extra overlap for xfade transitions (except last clip)
+            clip_dur = (slot_dur + TRANSITION) if i < n - 1 else slot_dur
+
+            if mtype == "image":
+                _build_image_clip(mpath, out, clip_dur, zoom_counter)
+                zoom_counter += 1
+            else:
+                _build_video_clip(mpath, out, clip_dur)
+
+            clips.append(out)
+            pct = 20 + int(35 * (i + 1) / n)
+            progress(pct, f"Processing segment {i+1}/{n}…", "media")
+
+        progress(60, "Assembling with cinematic transitions…", "merging")
+        merged = work_dir / "merged.mp4"
+
+        if n == 1:
+            shutil.copy(clips[0], merged)
+        else:
+            inputs = []
+            for c in clips:
+                inputs += ["-i", str(c)]
+
+            xfade_parts = []
+            prev = "0:v"
+            for i in range(1, n):
+                offset = i * slot_dur
+                out_label = f"x{i}"
+                trans = XFADE_TRANSITIONS[(i - 1) % len(XFADE_TRANSITIONS)]
+                xfade_parts.append(
+                    f"[{prev}][{i}:v]xfade=transition={trans}:"
+                    f"duration={TRANSITION:.3f}:offset={offset:.3f}[{out_label}]"
+                )
+                prev = out_label
+
+            fc = ";".join(xfade_parts)
+            r = _run([
+                "ffmpeg", "-y", *inputs,
+                "-filter_complex", fc,
+                "-map", f"[{prev}]",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
+                str(merged),
+            ], timeout=600)
+
+            if r.returncode != 0:
+                # Fallback: simple concat
+                txt = work_dir / "concat.txt"
+                txt.write_text("\n".join(f"file '{c}'" for c in clips))
+                _run([
+                    "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(txt),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(merged),
+                ], timeout=600)
+
+        progress(75, "Applying cinematic grade + voiceover…", "audio")
+
+        # Apply color grade + add audio
+        graded = work_dir / "graded.mp4"
+        _run([
+            "ffmpeg", "-y",
+            "-i", str(merged), "-i", str(audio_path),
+            "-vf", _cinematic_grade(),
+            "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-shortest",
+            str(graded),
+        ], timeout=600)
+
+        progress(88, "Burning subtitles…", "subtitles")
+        ass_path = _make_ass(script, audio_dur, work_dir)
+        final = work_dir / "doc_custom_final.mp4"
+
+        if ass_path and ass_path.exists():
+            ass_escaped = str(ass_path).replace("\\", "/").replace(":", "\\:")
+            r = _run([
+                "ffmpeg", "-y", "-i", str(graded),
+                "-vf", f"ass={ass_escaped}",
+                "-c:v", "libx264", "-crf", "20", "-c:a", "copy",
+                "-pix_fmt", "yuv420p", str(final),
+            ], timeout=600)
+            if r.returncode != 0:
+                shutil.copy(graded, final)
+        else:
+            shutil.copy(graded, final)
+
+        dur = _get_duration(final)
+        jobs[job_id].update({
+            "status": "done",
+            "progress": 100,
+            "message": f"Documentary ready! ({round(dur, 1)}s · {round(dur/60, 1)} min)",
+            "video_file": f"{job_id}/doc_custom_final.mp4",
+            "duration": round(dur, 1),
+        })
+
+    except Exception as e:
+        jobs[job_id].update({
+            "status": "error",
+            "progress": 0,
+            "message": "Failed",
+            "error": str(e) + "\n" + traceback.format_exc(),
+        })

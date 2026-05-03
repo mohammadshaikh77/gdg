@@ -15,6 +15,7 @@ from documentary import run_documentary, WORK_DIR as DOC_DIR
 from horror_mode.horror_pipeline import run_horror, WORK_DIR as HORROR_DIR
 from reddit_mode.reddit_pipeline import run_reddit, WORK_DIR as REDDIT_DIR
 from custom_mode.custom_pipeline import run_custom, WORK_DIR as CUSTOM_DIR
+from doc_custom_mode.doc_custom_pipeline import run_doc_custom, WORK_DIR as DOC_CUSTOM_DIR, is_video as _is_video
 
 app = FastAPI(title="ClipForge API", root_path="/proc")
 
@@ -31,6 +32,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 HORROR_DIR.mkdir(parents=True, exist_ok=True)
 REDDIT_DIR.mkdir(parents=True, exist_ok=True)
 CUSTOM_DIR.mkdir(parents=True, exist_ok=True)
+DOC_CUSTOM_DIR.mkdir(parents=True, exist_ok=True)
 
 COOKIES_PATH = Path(__file__).parent / "youtube_cookies.txt"
 
@@ -38,13 +40,15 @@ app.mount("/clips",         StaticFiles(directory=str(WORK_DIR)),    name="clips
 app.mount("/docs-media",    StaticFiles(directory=str(DOC_DIR)),     name="docs-media")
 app.mount("/horror-media",  StaticFiles(directory=str(HORROR_DIR)),  name="horror-media")
 app.mount("/reddit-media",  StaticFiles(directory=str(REDDIT_DIR)),  name="reddit-media")
-app.mount("/custom-media",  StaticFiles(directory=str(CUSTOM_DIR)),  name="custom-media")
+app.mount("/custom-media",      StaticFiles(directory=str(CUSTOM_DIR)),      name="custom-media")
+app.mount("/doc-custom-media",  StaticFiles(directory=str(DOC_CUSTOM_DIR)),  name="doc-custom-media")
 
 jobs:        Dict[str, Any] = {}
 doc_jobs:    Dict[str, Any] = {}
 horror_jobs: Dict[str, Any] = {}
 reddit_jobs: Dict[str, Any] = {}
-custom_jobs: Dict[str, Any] = {}
+custom_jobs:     Dict[str, Any] = {}
+doc_custom_jobs: Dict[str, Any] = {}
 
 
 # ── Startup: launch scheduler ──────────────────────────────────────────────────
@@ -442,6 +446,55 @@ async def custom_generate(
 @app.get("/api/custom/status/{job_id}")
 async def custom_status(job_id: str):
     job = custom_jobs.get(job_id)
+    if not job:
+        return JSONResponse({"error": "Job not found"}, status_code=404)
+    return JSONResponse(job)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# DOC STUDIO (CUSTOM DOCUMENTARY) ROUTES
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.post("/api/doc-custom/generate")
+async def doc_custom_generate(
+    script: str = Form(...),
+    voice:  str = Form("narrator"),
+    files:  List[UploadFile] = File(...),
+):
+    if not files:
+        return JSONResponse({"error": "Upload at least one image or video clip."}, status_code=400)
+    if not script.strip():
+        return JSONResponse({"error": "Script text is required."}, status_code=400)
+
+    job_id = str(uuid.uuid4())[:12]
+    doc_custom_jobs[job_id] = {
+        "id": job_id, "status": "pending", "progress": 0,
+        "message": "Starting…", "video_file": None, "duration": None, "error": None,
+    }
+
+    # Save uploads to disk — detect image vs video by extension
+    upload_dir = DOC_CUSTOM_DIR / job_id / "uploads"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    media_paths = []
+    for i, f in enumerate(files):
+        ext = Path(f.filename or "file.jpg").suffix or ".jpg"
+        dest = upload_dir / f"seg_{i:03d}{ext}"
+        dest.write_bytes(await f.read())
+        mtype = "video" if _is_video(dest) else "image"
+        media_paths.append((dest, mtype))
+
+    t = threading.Thread(
+        target=run_doc_custom,
+        args=(job_id, media_paths, script.strip(), voice, doc_custom_jobs),
+        daemon=True,
+    )
+    t.start()
+    return JSONResponse({"job_id": job_id})
+
+
+@app.get("/api/doc-custom/status/{job_id}")
+async def doc_custom_status(job_id: str):
+    job = doc_custom_jobs.get(job_id)
     if not job:
         return JSONResponse({"error": "Job not found"}, status_code=404)
     return JSONResponse(job)

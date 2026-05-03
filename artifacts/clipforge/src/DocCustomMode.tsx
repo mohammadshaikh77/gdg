@@ -1,0 +1,381 @@
+import { useState, useRef, useCallback } from "react";
+
+const API = "/proc";
+const grad = "linear-gradient(135deg, #06b6d4, #0ea5e9)";
+const card: React.CSSProperties = {
+  background: "rgba(255,255,255,0.05)",
+  border: "1px solid rgba(255,255,255,0.1)",
+  borderRadius: 20,
+  padding: 32,
+};
+
+const VIDEO_EXTS = ["mp4", "mov", "avi", "mkv", "webm", "m4v", "wmv"];
+
+type MediaItem = {
+  id: string;
+  file: File;
+  preview: string | null;   // URL for images, null for videos
+  type: "image" | "video";
+};
+
+type JobState = {
+  status: string;
+  progress: number;
+  message: string;
+  video_file: string | null;
+  duration: number | null;
+  error: string | null;
+};
+
+const VOICE_OPTIONS = [
+  { value: "narrator", label: "🎙️ Documentary Narrator (default)" },
+  { value: "deep_male", label: "🔊 Deep Male (Christopher)" },
+  { value: "female",    label: "👩 Female (Jenny)" },
+  { value: "british",   label: "🇬🇧 British Male (Ryan)" },
+];
+
+const STATUS_STEPS = [
+  { key: "voice",     label: "Generating voiceover",         pct: 5  },
+  { key: "media",     label: "Processing segments",          pct: 20 },
+  { key: "merging",   label: "Cinematic transitions",        pct: 60 },
+  { key: "audio",     label: "Color grade + audio mix",      pct: 75 },
+  { key: "subtitles", label: "Burning subtitles",            pct: 88 },
+];
+
+function isVideo(file: File): boolean {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "";
+  return VIDEO_EXTS.includes(ext);
+}
+
+export default function DocCustomMode() {
+  const [media, setMedia]     = useState<MediaItem[]>([]);
+  const [script, setScript]   = useState("");
+  const [voice, setVoice]     = useState("narrator");
+  const [jobId, setJobId]     = useState<string | null>(null);
+  const [job, setJob]         = useState<JobState | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError]     = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const addFiles = useCallback((files: FileList | File[]) => {
+    const arr = Array.from(files).filter(f =>
+      f.type.startsWith("image/") || f.type.startsWith("video/") ||
+      VIDEO_EXTS.includes(f.name.split(".").pop()?.toLowerCase() || "")
+    );
+    if (!arr.length) return;
+    const items: MediaItem[] = arr.map(f => {
+      const vid = isVideo(f);
+      return {
+        id: Math.random().toString(36).slice(2),
+        file: f,
+        preview: vid ? null : URL.createObjectURL(f),
+        type: vid ? "video" : "image",
+      };
+    });
+    setMedia(prev => [...prev, ...items]);
+  }, []);
+
+  const remove = (id: string) => setMedia(prev => prev.filter(m => m.id !== id));
+
+  const moveUp = (idx: number) => {
+    if (idx === 0) return;
+    setMedia(prev => { const a = [...prev]; [a[idx-1], a[idx]] = [a[idx], a[idx-1]]; return a; });
+  };
+  const moveDown = (idx: number) => {
+    setMedia(prev => {
+      if (idx >= prev.length - 1) return prev;
+      const a = [...prev]; [a[idx], a[idx+1]] = [a[idx+1], a[idx]]; return a;
+    });
+  };
+
+  const startPolling = (id: string) => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    pollRef.current = setInterval(async () => {
+      try {
+        const r = await fetch(`${API}/api/doc-custom/status/${id}`);
+        const d: JobState = await r.json();
+        setJob(d);
+        if (d.status === "done" || d.status === "error") {
+          clearInterval(pollRef.current!);
+          setLoading(false);
+          if (d.status === "error") setError(d.error || "Generation failed.");
+        }
+      } catch { /* ignore */ }
+    }, 2000);
+  };
+
+  const handleGenerate = async () => {
+    if (!media.length) { setError("Upload at least one image or video clip."); return; }
+    if (!script.trim()) { setError("Enter your narration script."); return; }
+    setError(null); setLoading(true); setJob(null); setJobId(null);
+
+    const fd = new FormData();
+    fd.append("script", script.trim());
+    fd.append("voice", voice);
+    media.forEach(m => fd.append("files", m.file));
+
+    try {
+      const r = await fetch(`${API}/api/doc-custom/generate`, { method: "POST", body: fd });
+      const d = await r.json();
+      if (d.error) { setError(d.error); setLoading(false); return; }
+      setJobId(d.job_id);
+      setJob({ status: "pending", progress: 0, message: "Starting…", video_file: null, duration: null, error: null });
+      startPolling(d.job_id);
+    } catch (e: any) { setError("Failed: " + e.message); setLoading(false); }
+  };
+
+  const reset = () => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    setMedia([]); setScript(""); setJobId(null); setJob(null); setError(null); setLoading(false);
+  };
+
+  const isDone = job?.status === "done" && !!job.video_file;
+  const isProcessing = loading && job && !isDone && job?.status !== "error";
+
+  const wordCount = script.trim().split(/\s+/).filter(Boolean).length;
+  const estSecs = Math.round(wordCount / 2.3);
+  const estMin = (estSecs / 60).toFixed(1);
+
+  return (
+    <>
+      {/* Hero */}
+      <div style={{ textAlign: "center", marginBottom: 48 }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 18px", borderRadius: 999, background: "rgba(6,182,212,0.15)", border: "1px solid rgba(6,182,212,0.3)", fontSize: 13, color: "#22d3ee", marginBottom: 16, fontWeight: 600 }}>
+          🎬 DOC STUDIO
+        </div>
+        <h1 style={{ fontSize: "clamp(1.8rem,5vw,3rem)", fontWeight: 900, lineHeight: 1.1, marginBottom: 16 }}>
+          Your Footage + Your Script<br />
+          <span style={{ background: grad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+            Professional Documentary
+          </span>
+        </h1>
+        <p style={{ color: "#9ca3af", fontSize: 16, maxWidth: 560, margin: "0 auto", lineHeight: 1.7 }}>
+          Upload your images and video clips in order, write your narration — get back a landscape 1280×720 documentary with voiceover, cinematic transitions, color grade, and subtitles.
+        </p>
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
+          {["🖼️ Images", "🎥 Video Clips", "🎙️ AI Voiceover", "🎞️ Cinematic Grade", "📝 Subtitles"].map(f => (
+            <span key={f} style={{ padding: "4px 12px", borderRadius: 999, background: "rgba(6,182,212,0.1)", border: "1px solid rgba(6,182,212,0.2)", color: "#67e8f9", fontSize: 12, fontWeight: 600 }}>{f}</span>
+          ))}
+        </div>
+      </div>
+
+      {!isDone && (
+        <>
+          {/* Step 1: Upload media */}
+          <div style={{ ...card, marginBottom: 24 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+              <div style={{ width: 28, height: 28, borderRadius: "50%", background: grad, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>1</div>
+              <h2 style={{ fontSize: 17, fontWeight: 700 }}>Upload Footage & Images <span style={{ color: "#6b7280", fontWeight: 400, fontSize: 14 }}>— in scene order</span></h2>
+            </div>
+
+            {/* Drop zone */}
+            <div
+              onClick={() => fileRef.current?.click()}
+              onDragOver={e => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={e => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
+              style={{
+                border: `2px dashed ${dragging ? "#06b6d4" : "rgba(255,255,255,0.15)"}`,
+                borderRadius: 14, padding: "32px 20px", textAlign: "center", cursor: "pointer",
+                transition: "all 0.2s", background: dragging ? "rgba(6,182,212,0.06)" : "transparent",
+                marginBottom: media.length ? 20 : 0,
+              }}
+            >
+              <div style={{ fontSize: 36, marginBottom: 8 }}>🎬</div>
+              <p style={{ color: "#9ca3af", fontSize: 14, marginBottom: 4 }}>
+                <span style={{ color: "#22d3ee", fontWeight: 600 }}>Click to browse</span> or drag & drop here
+              </p>
+              <p style={{ color: "#4b5563", fontSize: 12 }}>Images (JPG/PNG/WebP) + Video clips (MP4/MOV/AVI/MKV) — mix freely</p>
+              <input
+                ref={fileRef} type="file"
+                accept="image/*,video/*,.mp4,.mov,.avi,.mkv,.webm,.m4v"
+                multiple style={{ display: "none" }}
+                onChange={e => { addFiles(e.target.files!); e.target.value = ""; }}
+              />
+            </div>
+
+            {/* Media list */}
+            {media.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {media.map((item, idx) => (
+                  <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 12, background: "rgba(255,255,255,0.04)", borderRadius: 12, padding: "10px 14px" }}>
+                    {/* Scene number */}
+                    <div style={{ width: 28, height: 28, borderRadius: "50%", background: item.type === "video" ? "rgba(6,182,212,0.3)" : "rgba(168,85,247,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: item.type === "video" ? "#22d3ee" : "#c084fc", flexShrink: 0 }}>
+                      {idx + 1}
+                    </div>
+
+                    {/* Thumbnail / icon */}
+                    {item.type === "image" && item.preview ? (
+                      <img src={item.preview} alt="" style={{ width: 72, height: 40, objectFit: "cover", borderRadius: 6, flexShrink: 0 }} />
+                    ) : (
+                      <div style={{ width: 72, height: 40, borderRadius: 6, background: "rgba(6,182,212,0.15)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 20 }}>🎥</div>
+                    )}
+
+                    {/* File info */}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ fontSize: 13, color: "#d1d5db", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: 2 }}>{item.file.name}</p>
+                      <span style={{ fontSize: 11, padding: "1px 8px", borderRadius: 999, fontWeight: 600, background: item.type === "video" ? "rgba(6,182,212,0.15)" : "rgba(168,85,247,0.15)", color: item.type === "video" ? "#22d3ee" : "#c084fc" }}>
+                        {item.type === "video" ? "VIDEO" : "IMAGE"}
+                      </span>
+                      <span style={{ fontSize: 11, color: "#4b5563", marginLeft: 8 }}>{(item.file.size / 1024 / 1024).toFixed(1)} MB</span>
+                    </div>
+
+                    {/* Reorder */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 2, flexShrink: 0 }}>
+                      <button onClick={() => moveUp(idx)} disabled={idx === 0} style={{ width: 24, height: 20, border: "none", borderRadius: 4, cursor: idx === 0 ? "not-allowed" : "pointer", background: "rgba(255,255,255,0.08)", color: idx === 0 ? "#374151" : "#9ca3af", fontSize: 10 }}>▲</button>
+                      <button onClick={() => moveDown(idx)} disabled={idx === media.length - 1} style={{ width: 24, height: 20, border: "none", borderRadius: 4, cursor: idx === media.length - 1 ? "not-allowed" : "pointer", background: "rgba(255,255,255,0.08)", color: idx === media.length - 1 ? "#374151" : "#9ca3af", fontSize: 10 }}>▼</button>
+                    </div>
+
+                    {/* Remove */}
+                    <button onClick={() => remove(item.id)} style={{ width: 28, height: 28, border: "none", borderRadius: 6, cursor: "pointer", background: "rgba(239,68,68,0.15)", color: "#f87171", fontSize: 14, flexShrink: 0 }}>✕</button>
+                  </div>
+                ))}
+                <button onClick={() => fileRef.current?.click()} style={{ padding: "10px", borderRadius: 10, border: "1px dashed rgba(6,182,212,0.4)", background: "transparent", color: "#06b6d4", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
+                  + Add More Footage
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Step 2: Script */}
+          <div style={{ ...card, marginBottom: 24 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+              <div style={{ width: 28, height: 28, borderRadius: "50%", background: grad, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>2</div>
+              <h2 style={{ fontSize: 17, fontWeight: 700 }}>Narration Script</h2>
+            </div>
+            <textarea
+              value={script}
+              onChange={e => setScript(e.target.value)}
+              placeholder={"Write your full documentary narration here. The voice will read this while your footage plays.\n\nThe script length determines the video duration — more words = longer video.\n\nExample: 'In the summer of 1969, humanity accomplished what many thought impossible. The Apollo 11 mission carried three astronauts toward the Moon, a journey that would change history forever...'"}
+              rows={10}
+              style={{ width: "100%", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "14px 16px", color: "#fff", fontSize: 14, outline: "none", resize: "vertical", lineHeight: 1.8, boxSizing: "border-box" }}
+            />
+            {wordCount > 0 && (
+              <div style={{ display: "flex", gap: 20, marginTop: 10 }}>
+                <span style={{ fontSize: 12, color: "#6b7280" }}>{wordCount} words</span>
+                <span style={{ fontSize: 12, color: "#22d3ee", fontWeight: 600 }}>~{estSecs}s ({estMin} min) video</span>
+                <span style={{ fontSize: 12, color: "#6b7280" }}>÷ {media.length || "?"} segments = ~{media.length ? Math.round(estSecs / media.length) : "?"}s each</span>
+              </div>
+            )}
+          </div>
+
+          {/* Step 3: Voice */}
+          <div style={{ ...card, marginBottom: 32 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+              <div style={{ width: 28, height: 28, borderRadius: "50%", background: grad, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>3</div>
+              <h2 style={{ fontSize: 17, fontWeight: 700 }}>Narrator Voice</h2>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(240px,1fr))", gap: 10 }}>
+              {VOICE_OPTIONS.map(opt => (
+                <button key={opt.value} onClick={() => setVoice(opt.value)} style={{
+                  padding: "12px 16px", borderRadius: 12,
+                  border: `1px solid ${voice === opt.value ? "#06b6d4" : "rgba(255,255,255,0.08)"}`,
+                  background: voice === opt.value ? "rgba(6,182,212,0.15)" : "transparent",
+                  color: voice === opt.value ? "#22d3ee" : "#9ca3af",
+                  cursor: "pointer", fontWeight: 600, fontSize: 13, textAlign: "left", transition: "all 0.15s",
+                }}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Error */}
+      {error && (
+        <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 16, padding: 20, marginBottom: 24 }}>
+          <p style={{ fontWeight: 600, color: "#fca5a5", marginBottom: 4 }}>Error</p>
+          <p style={{ fontSize: 14, color: "#f87171" }}>{error}</p>
+          <button onClick={() => setError(null)} style={{ marginTop: 8, fontSize: 13, color: "#22d3ee", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Dismiss</button>
+        </div>
+      )}
+
+      {/* Generate button */}
+      {!isDone && (
+        <button
+          onClick={handleGenerate}
+          disabled={!!isProcessing}
+          style={{
+            width: "100%", padding: "18px", borderRadius: 16, border: "none",
+            background: isProcessing ? "rgba(6,182,212,0.35)" : grad,
+            color: "#fff", fontWeight: 700, fontSize: 17,
+            cursor: isProcessing ? "not-allowed" : "pointer",
+            marginBottom: 32, letterSpacing: "0.02em",
+            boxShadow: isProcessing ? "none" : "0 0 30px rgba(6,182,212,0.35)",
+          }}
+        >
+          {isProcessing ? "⏳ Producing your documentary…" : "🎬 Produce Documentary"}
+        </button>
+      )}
+
+      {/* Progress */}
+      {isProcessing && job && (
+        <div style={{ ...card, marginBottom: 32 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <h2 style={{ fontWeight: 700, fontSize: 18 }}>Producing Your Documentary</h2>
+            <span style={{ fontSize: 13, color: "#22d3ee", fontWeight: 600 }}>{job.progress}%</span>
+          </div>
+
+          <div style={{ height: 8, borderRadius: 99, background: "rgba(255,255,255,0.08)", overflow: "hidden", marginBottom: 20 }}>
+            <div style={{ height: "100%", borderRadius: 99, background: grad, width: `${job.progress}%`, transition: "width 0.5s ease" }} />
+          </div>
+
+          {STATUS_STEPS.map((step, i) => {
+            const done = job.progress > step.pct;
+            const active = job.status === step.key;
+            return (
+              <div key={step.key} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10, opacity: done || active ? 1 : 0.35 }}>
+                <div style={{ width: 22, height: 22, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, background: done ? "rgba(74,222,128,0.2)" : active ? "rgba(6,182,212,0.3)" : "rgba(255,255,255,0.06)", color: done ? "#4ade80" : active ? "#22d3ee" : "#6b7280", flexShrink: 0 }}>
+                  {done ? "✓" : i + 1}
+                </div>
+                <span style={{ fontSize: 13, color: done ? "#4ade80" : active ? "#e5e7eb" : "#6b7280", fontWeight: active ? 600 : 400 }}>{step.label}</span>
+                {active && <span style={{ fontSize: 11, color: "#06b6d4", animation: "pulse 1.5s infinite" }}>●</span>}
+              </div>
+            );
+          })}
+
+          <p style={{ fontSize: 13, color: "#9ca3af", fontStyle: "italic", marginTop: 12 }}>{job.message}</p>
+        </div>
+      )}
+
+      {/* Result */}
+      {isDone && job && jobId && (
+        <div style={{ ...card }}>
+          <div style={{ textAlign: "center", marginBottom: 28 }}>
+            <div style={{ fontSize: 48, marginBottom: 8 }}>🎬</div>
+            <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 6 }}>Documentary Complete!</h2>
+            <p style={{ color: "#9ca3af", fontSize: 14 }}>
+              {media.length} segment{media.length > 1 ? "s" : ""} · {job.duration}s ({((job.duration || 0) / 60).toFixed(1)} min) · 1280×720 landscape
+            </p>
+            <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 12, flexWrap: "wrap" }}>
+              {["Cinematic Grade", "AI Voiceover", "Subtitles", "Fade Transitions"].map(f => (
+                <span key={f} style={{ padding: "3px 10px", borderRadius: 999, background: "rgba(6,182,212,0.1)", border: "1px solid rgba(6,182,212,0.2)", color: "#67e8f9", fontSize: 11 }}>✓ {f}</span>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <a
+              href={`${API}/doc-custom-media/${job.video_file}`}
+              download={`clipforge_doc_${jobId}.mp4`}
+              style={{
+                flex: 1, minWidth: 200, display: "block", padding: "16px",
+                borderRadius: 14, background: grad, color: "#fff",
+                fontWeight: 700, fontSize: 15, textAlign: "center",
+                textDecoration: "none", boxShadow: "0 0 24px rgba(6,182,212,0.35)",
+              }}
+            >
+              ⬇️ Download Documentary MP4
+            </a>
+            <button onClick={reset} style={{ flex: 1, minWidth: 160, padding: "16px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#9ca3af", fontWeight: 600, fontSize: 15, cursor: "pointer" }}>
+              + New Documentary
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
