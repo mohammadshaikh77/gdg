@@ -369,103 +369,176 @@ export default function VideoEditor({
               >← Back to Full Timeline</button>
             </div>
           ) : viewMode === "full" && clips.length > 0 ? (
-            <div style={{ width: "100%", maxWidth: 900 }}>
-              <div style={{ marginBottom: 20 }}>
-                <h3 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: D.text }}>📹 Complete Timeline</h3>
-                <p style={{ margin: 0, fontSize: 11, color: D.textMuted }}>Click any clip to edit • Total duration: {fmt(totalDur)}</p>
+            <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: D.bg }}>
+              {/* Timeline header */}
+              <div style={{ padding: "12px 16px", borderBottom: `1px solid ${D.border}`, background: D.surface }}>
+                <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: D.text }}>📹 Professional Timeline • {fmt(totalDur)} total</h3>
               </div>
-              
-              {/* Full timeline visualization */}
-              <div style={{ background: D.elevated, borderRadius: 12, padding: 16, overflow: "hidden" }}>
-                {/* Ruler */}
-                <div style={{ display: "flex", marginBottom: 10, fontSize: 9, color: D.textMuted, paddingLeft: 40 }}>
-                  {Array.from({ length: Math.ceil(totalDur / 5) + 1 }).map((_, i) => (
-                    <div key={i} style={{ flex: `0 0 ${(5 / totalDur) * 100}%`, textAlign: "center" }}>
-                      {fmt(i * 5)}
+
+              {/* Main timeline area */}
+              <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
+                {/* Track names panel (left sidebar) */}
+                <div style={{
+                  width: 120, flexShrink: 0, borderRight: `1px solid ${D.border}`,
+                  background: D.surface, display: "flex", flexDirection: "column", fontSize: 10,
+                }}>
+                  <div style={{ height: 32, display: "flex", alignItems: "center", padding: "0 8px", borderBottom: `1px solid ${D.border}`, fontWeight: 700, color: D.textMuted }}>TIME</div>
+                  <div style={{ flex: 1, overflowY: "auto" }}>
+                    {/* Video track header */}
+                    <div style={{
+                      height: 80, display: "flex", alignItems: "center", padding: "0 8px",
+                      borderBottom: `1px solid ${D.border}`, fontWeight: 600, color: D.accent,
+                      background: "rgba(59,130,246,0.08)",
+                    }}>🎬 V1</div>
+                    {/* Narration track header */}
+                    <div style={{
+                      height: 60, display: "flex", alignItems: "center", padding: "0 8px",
+                      borderBottom: `1px solid ${D.border}`, fontWeight: 600, color: "#d8b4fe",
+                      background: "rgba(168,85,247,0.08)",
+                    }}>🎙️ A1</div>
+                    {/* Audio overlay track header */}
+                    <div style={{
+                      height: 60, display: "flex", alignItems: "center", padding: "0 8px",
+                      fontWeight: 600, color: "#fb923c",
+                      background: "rgba(249,115,22,0.08)",
+                    }}>🔊 A2</div>
+                  </div>
+                </div>
+
+                {/* Scrollable timeline content */}
+                <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
+                  {/* Time ruler */}
+                  <div style={{
+                    height: 32, display: "flex", alignItems: "flex-end",
+                    borderBottom: `1px solid ${D.border}`, background: D.card,
+                    fontSize: 8, color: D.textMuted, fontWeight: 600, padding: "0 8px",
+                    overflow: "hidden", position: "relative",
+                  }}>
+                    <div style={{ display: "flex", width: `${(totalDur / 5) * 100}px` }}>
+                      {Array.from({ length: Math.ceil(totalDur / 5) + 1 }).map((_, i) => (
+                        <div key={i} style={{ width: "100px", textAlign: "center", borderRight: `1px solid ${D.border}`, padding: "4px 0" }}>
+                          {fmt(i * 5)}
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-
-                {/* Clips track */}
-                <div style={{ marginBottom: 20 }}>
-                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase" }}>🎬 Clips</p>
-                  <div style={{ display: "flex", height: 60, background: D.card, borderRadius: 8, overflow: "hidden" }}>
-                    {clips.map((clip, i) => {
-                      const dur = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
-                      const w = (dur / totalDur) * 100;
-                      return (
-                        <div
-                          key={i}
-                          onClick={() => handleClipSelect(i)}
-                          style={{
-                            flex: `0 0 ${w}%`, background: selectedIdx === i ? D.accent : "rgba(59,130,246,0.3)",
-                            border: selectedIdx === i ? `2px solid ${D.accent}` : `1px solid rgba(59,130,246,0.2)`,
-                            display: "flex", alignItems: "center", justifyContent: "center",
-                            cursor: "pointer", transition: "all 0.15s",
-                            position: "relative", overflow: "hidden",
-                          }}
-                        >
-                          {clip.thumb && (
-                            <img
-                              src={`${API}${clip.thumb}`}
-                              style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", opacity: 0.4 }}
-                              onError={() => {}}
-                            />
-                          )}
-                          <span style={{ fontSize: 8, color: "#fff", fontWeight: 700, zIndex: 1, textAlign: "center", padding: "0 4px" }}>
-                            {clip.label.substring(0, 8)}
-                          </span>
-                        </div>
-                      );
-                    })}
                   </div>
-                </div>
 
-                {/* Audio track */}
-                <div>
-                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 700, color: D.textMuted, textTransform: "uppercase" }}>🎙️ Voiceover</p>
-                  <div style={{ display: "flex", height: 40, background: D.card, borderRadius: 8, overflow: "hidden", position: "relative" }}>
-                    {clips.map((clip, i) => {
-                      const dur = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
-                      const w = (dur / totalDur) * 100;
-                      return (
-                        <div
-                          key={i}
-                          style={{
-                            flex: `0 0 ${w}%`, background: "rgba(168,85,247,0.15)",
-                            border: `1px solid rgba(168,85,247,0.2)`,
-                            display: "flex", alignItems: "center", justifyContent: "center",
-                            position: "relative", overflow: "hidden",
-                          }}
-                        >
-                          {clip.narration && (
-                            <div style={{
-                              position: "absolute", inset: 0,
-                              background: "linear-gradient(90deg, rgba(168,85,247,0.3), rgba(168,85,247,0.1))",
-                              display: "flex", alignItems: "center", padding: "0 4px",
-                            }}>
-                              <span style={{ fontSize: 7, color: "#d8b4fe", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%" }}>
-                                🎙️ {clip.narration.substring(0, 20)}
-                              </span>
-                            </div>
-                          )}
-                          {clip.audioOverlay && (
-                            <div style={{
-                              position: "absolute", bottom: 0, left: 0, right: 0, height: 8,
-                              background: "linear-gradient(90deg, #f97316, #fb923c)",
-                              opacity: 0.8,
-                            }} />
-                          )}
+                  {/* Timeline tracks (scrollable) */}
+                  <div style={{ flex: 1, overflowX: "auto", overflowY: "hidden", display: "flex", flexDirection: "column" }}>
+                    <div style={{ display: "flex", height: "100%" }}>
+                      {/* Timeline grid */}
+                      <div style={{
+                        display: "flex", flexDirection: "column", width: `${(totalDur / 5) * 100}px`,
+                        minHeight: "100%",
+                      }}>
+                        {/* Video track */}
+                        <div style={{
+                          height: 80, background: D.card, borderBottom: `1px solid ${D.border}`,
+                          display: "flex", position: "relative", overflow: "visible",
+                        }}>
+                          {clips.map((clip, i) => {
+                            const dur = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
+                            const w = (dur / 5) * 100;
+                            return (
+                              <div
+                                key={i}
+                                onClick={() => handleClipSelect(i)}
+                                style={{
+                                  width: w, height: "100%",
+                                  background: selectedIdx === i && viewMode === "clip" ? "rgba(59,130,246,0.6)" : "rgba(59,130,246,0.25)",
+                                  border: `1px solid rgba(59,130,246,0.5)`,
+                                  display: "flex", alignItems: "center", justifyContent: "center",
+                                  cursor: "pointer", position: "relative", overflow: "hidden",
+                                  transition: "all 0.1s",
+                                }}
+                              >
+                                {clip.thumb && (
+                                  <img
+                                    src={`${API}${clip.thumb}`}
+                                    style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", opacity: 0.35 }}
+                                    onError={() => {}}
+                                  />
+                                )}
+                                <span style={{ fontSize: 9, color: "#fff", fontWeight: 700, zIndex: 1, textAlign: "center", padding: "4px" }}>
+                                  {clip.label}
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
-                      );
-                    })}
+
+                        {/* Narration track */}
+                        <div style={{
+                          height: 60, background: "rgba(168,85,247,0.08)", borderBottom: `1px solid ${D.border}`,
+                          display: "flex", position: "relative",
+                        }}>
+                          {clips.map((clip, i) => {
+                            const dur = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
+                            const w = (dur / 5) * 100;
+                            return (
+                              <div
+                                key={i}
+                                style={{
+                                  width: w, height: "100%", borderRight: `1px solid rgba(168,85,247,0.3)`,
+                                  display: "flex", alignItems: "center", padding: "4px", position: "relative",
+                                }}
+                              >
+                                {clip.narration && (
+                                  <div style={{
+                                    background: "linear-gradient(90deg, rgba(168,85,247,0.5), rgba(168,85,247,0.2))",
+                                    padding: "4px 6px", borderRadius: 4, width: "100%",
+                                    overflow: "hidden",
+                                  }}>
+                                    <span style={{ fontSize: 7, color: "#d8b4fe", fontWeight: 600, whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden", display: "block" }}>
+                                      {clip.narration.substring(0, 40)}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Audio overlay track */}
+                        <div style={{
+                          height: 60, background: "rgba(249,115,22,0.08)", 
+                          display: "flex", position: "relative",
+                        }}>
+                          {clips.map((clip, i) => {
+                            const dur = (clip.trimEnd ?? clip.duration) - (clip.trimStart ?? 0);
+                            const w = (dur / 5) * 100;
+                            return (
+                              <div
+                                key={i}
+                                style={{
+                                  width: w, height: "100%", borderRight: `1px solid rgba(249,115,22,0.3)`,
+                                  display: "flex", alignItems: "center", padding: "4px", position: "relative",
+                                }}
+                              >
+                                {clip.audioOverlay && (
+                                  <div style={{
+                                    background: "linear-gradient(90deg, #f97316, #fb923c)",
+                                    padding: "4px 6px", borderRadius: 4, width: "100%",
+                                    overflow: "hidden", opacity: 0.8,
+                                  }}>
+                                    <span style={{ fontSize: 7, color: "#fff", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", display: "block" }}>
+                                      🔊 {clip.audioOverlay.filename.substring(0, 30)}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <p style={{ margin: "16px 0 0", fontSize: 11, color: D.textMuted, textAlign: "center" }}>
-                Click a clip above to edit it, or drag in the timeline at the bottom
-              </p>
+              <div style={{ padding: "10px 16px", borderTop: `1px solid ${D.border}`, background: D.surface, fontSize: 10, color: D.textMuted }}>
+                Click a clip to edit • Scroll horizontally to pan timeline
+              </div>
             </div>
           ) : clips.length === 0 && !loading ? (
             <div style={{ textAlign: "center" }}>
