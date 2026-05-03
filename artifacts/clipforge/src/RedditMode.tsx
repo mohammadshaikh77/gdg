@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import VideoEditor from "./VideoEditor";
 
 const API = "/proc";
 
@@ -85,6 +86,7 @@ export default function RedditMode() {
   const [job, setJob]           = useState<Job | null>(null);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState<string | null>(null);
+  const [showEditor, setShowEditor] = useState(false);
   const pollRef                 = useRef<ReturnType<typeof setInterval> | null>(null);
   const videoRef                = useRef<HTMLVideoElement | null>(null);
 
@@ -393,6 +395,16 @@ export default function RedditMode() {
               </a>
             )}
             <button
+              onClick={() => setShowEditor(true)}
+              style={{
+                flex: 1, minWidth: 180, padding: "14px 20px", borderRadius: 12,
+                background: "rgba(255,69,0,0.2)", border: "1px solid rgba(255,69,0,0.5)",
+                color: "#FF6534", fontWeight: 700, fontSize: 14, cursor: "pointer",
+              }}
+            >
+              ✂️ Edit & Refine
+            </button>
+            <button
               onClick={reset}
               style={{
                 flex: 1, minWidth: 180, padding: "14px 20px", borderRadius: 12,
@@ -422,6 +434,10 @@ export default function RedditMode() {
             </ul>
           </div>
         </div>
+      )}
+
+      {showEditor && jobId && (
+        <VideoEditor mode="reddit" jobId={jobId} onClose={() => setShowEditor(false)} />
       )}
     </>
   );
