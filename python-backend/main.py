@@ -77,7 +77,7 @@ custom_jobs:     Dict[str, Any] = {}
 doc_custom_jobs: Dict[str, Any] = {}
 
 
-# ── Startup: launch scheduler ──────────────────────────────────────────────────
+# ── Startup: launch schedulers ─────────────────────────────────────────────────
 @app.on_event("startup")
 async def _startup():
     try:
@@ -86,6 +86,12 @@ async def _startup():
         print("[ClipForge] Automation scheduler started.")
     except Exception as exc:
         print(f"[ClipForge] Scheduler start failed: {exc}")
+    try:
+        from horror_auto_scheduler import start_horror_scheduler
+        start_horror_scheduler()
+        print("[ClipForge] Horror auto scheduler started.")
+    except Exception as exc:
+        print(f"[ClipForge] Horror scheduler start failed: {exc}")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -382,6 +388,77 @@ async def horror_status(job_id: str):
     if not job:
         return JSONResponse({"error": "Job not found"}, status_code=404)
     return JSONResponse(job)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# HORROR AUTO MODE ROUTES
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.get("/api/horror-auto/config")
+async def horror_auto_config_get():
+    from horror_auto_db import get_horror_auto_config
+    return JSONResponse(get_horror_auto_config())
+
+
+@app.post("/api/horror-auto/config")
+async def horror_auto_config_save(request: Request):
+    data = await request.json()
+    from horror_auto_db import save_horror_auto_config
+    from horror_auto_scheduler import horror_reschedule
+    save_horror_auto_config(data)
+    horror_reschedule()
+    return JSONResponse({"ok": True})
+
+
+@app.get("/api/horror-auto/status")
+async def horror_auto_status_get():
+    from horror_auto_runner import get_status as horror_get_status
+    from horror_auto_scheduler import horror_next_run_time
+    from horror_auto_db import get_horror_auto_config
+    from auto_uploader import get_valid_access_token
+    from auto_db import get_tokens
+
+    cfg = get_horror_auto_config()
+    tokens = get_tokens()
+    connected = bool(get_valid_access_token())
+    channel_name = tokens.get("channel_name", "") if tokens else ""
+    channel_id   = tokens.get("channel_id", "") if tokens else ""
+
+    runner_status = horror_get_status()
+    return JSONResponse({
+        **runner_status,
+        "enabled": cfg.get("enabled", False),
+        "next_run": horror_next_run_time(),
+        "connected": connected,
+        "channel_name": channel_name,
+        "channel_id": channel_id,
+    })
+
+
+@app.get("/api/horror-auto/history")
+async def horror_auto_history():
+    from horror_auto_db import get_horror_auto_history
+    return JSONResponse({"history": get_horror_auto_history(limit=30)})
+
+
+@app.post("/api/horror-auto/run")
+async def horror_auto_run(request: Request):
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    test_mode = bool(body.get("test_mode", False))
+    from horror_auto_runner import get_status as horror_get_status, run_horror_auto
+    if horror_get_status().get("running"):
+        return JSONResponse({"error": "Already running"}, status_code=409)
+    t = threading.Thread(target=run_horror_auto, args=(test_mode,), daemon=True)
+    t.start()
+    return JSONResponse({"ok": True, "message": "Horror auto run started."})
+
+
+# ── Horror Auto shares YouTube auth with main AutoMode ─────────────────────────
+# /api/automation/auth/start and /api/automation/auth/callback handle both
 
 
 # ══════════════════════════════════════════════════════════════════════════════
