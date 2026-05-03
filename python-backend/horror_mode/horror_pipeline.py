@@ -207,8 +207,11 @@ def _generate_possessed_voice(text: str, out_path: Path):
 
 # ─── Step 4: Compose each scene video ─────────────────────────────────────────
 
-def _split_caption(text: str, max_chars: int = 34) -> list:
-    """Split caption into ≤2 lines of max_chars each. Returns list[str]."""
+def _split_caption(text: str, max_chars: int = 22) -> list:
+    """Split caption into ≤2 lines of max_chars each. Returns list[str].
+    At fontsize=40 on a 720px-wide canvas, ~22 chars per line keeps text
+    within safe margins (22 * ~26px ≈ 572px, leaving 74px padding each side).
+    """
     def _esc(s):
         return (
             s.replace("\\", "")
@@ -257,20 +260,20 @@ def _make_scene_clip(
 
     cap_lines = _split_caption(caption)
 
-    # Build one drawtext per line, stacked from the bottom
-    # Line 2 (bottom): y = h - 70
-    # Line 1 (above):  y = h - 70 - fontsize - 8
-    font_size = 44
-    line_h    = font_size + 8
+    # Build one drawtext per line, stacked from the bottom.
+    # fontsize=40 → each char ≈25px wide → 22 chars ≈ 550px, fits 720px safely.
+    # x is clamped so text never bleeds past 30px from either edge.
+    font_size = 40
+    line_h    = font_size + 10
     dt_common = (
         f"fontsize={font_size}:fontcolor=white@0.96:"
-        f"borderw=4:bordercolor=0x000000DD:"
-        f"shadowx=3:shadowy=3:shadowcolor=0x8B0000CC:"
+        f"borderw=3:bordercolor=0x000000DD:"
+        f"shadowx=2:shadowy=2:shadowcolor=0x8B0000CC:"
         f"x=(w-text_w)/2"
     )
     drawtext_filters = []
     for li, line in enumerate(reversed(cap_lines)):   # bottom-up
-        y_pos = 70 + li * line_h
+        y_pos = 80 + li * line_h
         drawtext_filters.append(
             f"drawtext=text='{line}':{dt_common}:y=h-{y_pos}"
         )

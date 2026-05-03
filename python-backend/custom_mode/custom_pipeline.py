@@ -62,29 +62,63 @@ def _generate_voice(script: str, work_dir: Path, voice: str) -> Path:
     return final_mp3
 
 
-def _make_srt(script: str, total_duration: float, work_dir: Path) -> Optional[Path]:
+def _make_ass(script: str, total_duration: float, work_dir: Path) -> Optional[Path]:
+    """Generate an ASS subtitle file with proper margins so text never overflows
+    a 720x1280 portrait canvas.
+
+    PlayResX=720, MarginL=50, MarginR=50  →  600px usable width.
+    WrapStyle=1 (smart wrap) handles long lines automatically.
+    FontSize=38 at PlayResY=1280 means ~38px rendered on the final video.
+    """
     words = script.split()
     if not words:
         return None
 
-    chunk_size = 7
+    # 6-word chunks for comfortable reading pace
+    chunk_size = 6
     chunks = [" ".join(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
     chunk_dur = total_duration / len(chunks)
 
     def fmt(s: float) -> str:
         h = int(s // 3600)
         m = int((s % 3600) // 60)
-        ss = int(s % 60)
-        ms = int((s % 1) * 1000)
-        return f"{h:02d}:{m:02d}:{ss:02d},{ms:03d}"
+        ss = s % 60
+        return f"{h}:{m:02d}:{ss:05.2f}"
 
-    lines = []
+    header = (
+        "[Script Info]\n"
+        "ScriptType: v4.00+\n"
+        "PlayResX: 720\n"
+        "PlayResY: 1280\n"
+        "WrapStyle: 1\n"
+        "ScaledBorderAndShadow: yes\n"
+        "\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+        "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+        "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        # White text, black outline, semi-transparent black box, bold, bottom-center
+        # MarginL=50 MarginR=50 leaves 620px — text wraps safely within 720px
+        "Style: Default,Arial,38,&H00FFFFFF,&H000000FF,&H00000000,"
+        "&H80000000,1,0,0,0,100,100,0,0,1,2,1,2,50,50,80,1\n"
+        "\n"
+        "[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    )
+
+    dialogues = []
     for i, chunk in enumerate(chunks):
-        lines += [str(i + 1), f"{fmt(i * chunk_dur)} --> {fmt((i + 1) * chunk_dur)}", chunk, ""]
+        # Escape curly braces (ASS override tags) in user text
+        text = chunk.replace("{", "").replace("}", "")
+        dialogues.append(
+            f"Dialogue: 0,{fmt(i * chunk_dur)},{fmt((i + 1) * chunk_dur)},"
+            f"Default,,0,0,0,,{text}"
+        )
 
-    srt_path = work_dir / "subs.srt"
-    srt_path.write_text("\n".join(lines))
-    return srt_path
+    ass_path = work_dir / "subs.ass"
+    ass_path.write_text(header + "\n".join(dialogues))
+    return ass_path
 
 
 def run_custom(job_id: str, image_paths: List[Path], script: str, voice: str, jobs: dict):
@@ -180,20 +214,15 @@ def run_custom(job_id: str, image_paths: List[Path], script: str, voice: str, jo
         ])
 
         progress(82, "Burning subtitles…", "subtitles")
-        srt_path = _make_srt(script, audio_dur, work_dir)
+        ass_path = _make_ass(script, audio_dur, work_dir)
         final = work_dir / "custom_final.mp4"
 
-        if srt_path and srt_path.exists():
-            srt_escaped = str(srt_path).replace("'", "\\'").replace(":", "\\:")
-            subtitle_filter = (
-                f"subtitles='{srt_escaped}':force_style='"
-                "FontName=Arial,FontSize=14,PrimaryColour=&Hffffff,"
-                "OutlineColour=&H000000,Outline=2,Bold=1,"
-                "Alignment=2,MarginV=60'"
-            )
+        if ass_path and ass_path.exists():
+            # ASS filter uses the full style definition — no force_style needed
+            ass_escaped = str(ass_path).replace("\\", "/").replace(":", "\\:")
             r = _run([
                 "ffmpeg", "-y", "-i", str(with_audio),
-                "-vf", subtitle_filter,
+                "-vf", f"ass={ass_escaped}",
                 "-c:v", "libx264", "-c:a", "copy", "-pix_fmt", "yuv420p",
                 str(final),
             ])
